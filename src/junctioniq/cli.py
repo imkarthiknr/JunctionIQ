@@ -101,6 +101,42 @@ def cmd_detect(args) -> None:
     print(json.dumps(summary, indent=2))
 
 
+def cmd_replay(args) -> None:
+    from junctioniq.replay import _dumps, record_day
+
+    replay = record_day(args.policy, args.seed, args.scale, args.model, every=args.every)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(_dumps(replay), encoding="utf-8")
+    print(f"{replay['label']}: {len(replay['frames'])} frames in {args.out}")
+
+
+def cmd_export_demo(args) -> None:
+    from junctioniq.replay import export_demo
+
+    path = export_demo(
+        args.out,
+        args.model,
+        _seeds(args.seeds),
+        args.scale,
+        policies=args.policies,
+        results_csv=args.results,
+        workers=args.workers,
+    )
+    print(f"Wrote {path}")
+
+
+def cmd_serve(args) -> None:
+    try:
+        import uvicorn
+
+        from junctioniq.api import create_app
+    except ImportError:
+        sys.exit("The api extra is not installed. Run: uv sync --extra api")
+    app = create_app(model=args.model, workers=args.workers)
+    print(f"JunctionIQ dashboard and API on http://{args.host}:{args.port}")
+    uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="junctioniq",
@@ -150,6 +186,32 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--no-video", action="store_true", help="skip the annotated video")
     s.add_argument("--model-file", type=Path, help="use a local YOLOX ONNX file")
     s.set_defaults(func=cmd_detect)
+
+    s = sub.add_parser("replay", help="record one day with one controller for the dashboard")
+    s.add_argument("--policy", default="dqn")
+    s.add_argument("--model", type=Path, default=Path("models/dqn-kowdenahalli.pt"))
+    s.add_argument("--seed", type=int, default=1000)
+    s.add_argument("--scale", type=float, default=1.0)
+    s.add_argument("--every", type=int, default=1, help="seconds between frames")
+    s.add_argument("--out", type=Path, default=Path("outputs/replay.json"))
+    s.set_defaults(func=cmd_replay)
+
+    s = sub.add_parser("export-demo", help="write the static dashboard's data files")
+    s.add_argument("--out", type=Path, default=Path("web/public/demo"))
+    s.add_argument("--model", type=Path, default=Path("models/dqn-kowdenahalli.pt"))
+    s.add_argument("--seeds", default="1000,1001")
+    s.add_argument("--scale", type=float, default=1.0)
+    s.add_argument("--policies", nargs="+")
+    s.add_argument("--results", type=Path, default=Path("results/results.csv"))
+    s.add_argument("--workers", type=int, default=2)
+    s.set_defaults(func=cmd_export_demo)
+
+    s = sub.add_parser("serve", help="run the web dashboard and API")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8000)
+    s.add_argument("--model", type=Path, help="DQN model (default models/dqn-kowdenahalli.pt)")
+    s.add_argument("--workers", type=int, help="simulations that may run at once")
+    s.set_defaults(func=cmd_serve)
     return p
 
 

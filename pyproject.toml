@@ -38,7 +38,7 @@ junctioniq = "junctioniq.cli:main"
 dev = [
     "pytest>=9.2",
     "ruff>=0.17",
-    "httpx>=0.29",
+    "httpx2>=2.18",
     "junctioniq[vision,api]",
 ]
 
