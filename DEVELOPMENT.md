@@ -51,8 +51,11 @@ src/junctioniq/
 ├── rl/dqn.py              Double DQN agent and replay buffer
 ├── rl/train.py            training loop, validation, checkpoints
 ├── evaluate.py            same-day comparison of controllers, tables and plots
+├── replay.py              day recordings (vehicles, signals, queues) and network geometry
+├── api.py                 FastAPI service: simulations in worker processes, cached replays
 ├── vision/                YOLOX detector, ByteTrack, camera-motion compensation, queues
 └── cli.py                 the `junctioniq` command
+web/                       React 19 + TypeScript dashboard (Vite, Vitest)
 configs/dqn.yaml           the training configuration used for the published results
 results/                   the published evaluation (CSV, summary table, plots)
 scripts/                   CPU install helper, network figure
@@ -121,7 +124,7 @@ Every controller drives the same 10 days: the same vehicles, the same SUMO seed,
 `junctioniq detect VIDEO` ([`vision/`](src/junctioniq/vision)):
 
 1. **Detection**: YOLOX-S (COCO, ONNX Runtime on the CPU), letterboxed to 640×640, decoded from the raw grid output, class-agnostic NMS. Cars, two-wheelers (motorbikes and bicycles) and heavy vehicles (buses and trucks) are kept.
-2. **Tracking**: ByteTrack from Supervision gives each vehicle an ID across frames.
+2. **Tracking**: ByteTrack from Roboflow's `trackers` library gives each vehicle an ID across frames.
 3. **Camera motion**: corner features outside vehicle boxes are tracked with Lucas–Kanade optical flow, and a similarity transform is fitted with RANSAC. This handles panning and zooming footage like the demo clip.
 4. **Queues**: a vehicle is *queued* once it has been tracked for 1 s and its motion over the road, after removing camera motion, stays below 0.25 vehicle lengths per second (smoothed over 1 s).
 5. **Zones** (optional, for fixed cameras): a YAML file of named polygons, e.g. one per approach lane. Each frame then gets a queue count per zone.

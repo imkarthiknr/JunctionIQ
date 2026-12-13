@@ -2,6 +2,29 @@
 
 All notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.0] - 2026-12-13
+
+A web dashboard and current library versions.
+
+### Added
+- Web dashboard (`web/`, React 19, TypeScript, Vite): two controllers side by side on the same
+  simulated day, with vehicles, signal colours and queues on a map of the junctions, a queue
+  chart you can scrub, and the published results table. It runs against the API, or as a
+  static site with pre-recorded days.
+- `junctioniq serve`: a FastAPI service that simulates days in worker processes and caches the
+  replays. It also serves the built dashboard.
+- `junctioniq replay` and `junctioniq export-demo` to record days for the dashboard.
+- Dockerfile with CPU-only PyTorch; CI builds the image and calls its API.
+- CI job for the dashboard (type check, tests, build) and a GitHub Pages workflow.
+
+### Changed
+- Upgraded to SUMO 1.29, PyTorch 2.15, NumPy 2.2+, Gymnasium 1.2 and current versions of the
+  other dependencies. The evaluation gives the same numbers as before.
+- Tracking uses ByteTrack from Roboflow's `trackers` library instead of Supervision's built-in
+  tracker. On the demo clip it splits fewer vehicles into several tracks.
+- `evaluate` is split into reusable `make_env` and `run_episode` functions, and the environment
+  takes an optional per-second callback for recording.
+
 ## [0.1.0] - 2026-10-06
 
 JunctionIQ milestone 1: the 2021 college project rewritten as one tested Python package.
