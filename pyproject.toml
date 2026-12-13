@@ -1,36 +1,46 @@
 [project]
 name = "junctioniq"
-version = "0.1.0"
-description = "Traffic signal control for the Kowdenahalli junctions: vehicle queues from video, SUMO simulation and a Double DQN agent."
+version = "0.2.0"
+description = "Traffic signal control for the Kowdenahalli junctions: vehicle queues from video, SUMO simulation, a Double DQN agent and a web dashboard."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Karthik N R", email = "karthik.elearning@gmail.com" }]
 requires-python = ">=3.11"
 dependencies = [
-    "eclipse-sumo>=1.24",
-    "libsumo>=1.24",
-    "traci>=1.24",
-    "sumolib>=1.24",
-    "gymnasium>=1.0",
-    "numpy>=1.26",
-    "torch>=2.4",
-    "pyyaml>=6.0",
-    "matplotlib>=3.8",
+    "eclipse-sumo>=1.29",
+    "libsumo>=1.29",
+    "traci>=1.29",
+    "sumolib>=1.29",
+    "gymnasium>=1.2",
+    "numpy>=2.2",
+    "torch>=2.15",
+    "pyyaml>=6.0.2",
+    "matplotlib>=3.10",
 ]
 
 [project.optional-dependencies]
 vision = [
-    "onnxruntime>=1.18",
-    "supervision>=0.25,<0.31",
-    "opencv-python-headless>=4.9",
+    "onnxruntime>=1.32",
+    "supervision>=0.33",
+    "trackers>=2.7",
+    "opencv-python-headless>=5.1",
+]
+api = [
+    "fastapi>=0.168",
+    "uvicorn[standard]>=0.56",
 ]
 
 [project.scripts]
 junctioniq = "junctioniq.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8.3", "ruff>=0.6", "onnxruntime>=1.18", "supervision>=0.25,<0.31", "opencv-python-headless>=4.9"]
+dev = [
+    "pytest>=9.2",
+    "ruff>=0.17",
+    "httpx>=0.29",
+    "junctioniq[vision,api]",
+]
 
 [build-system]
 requires = ["hatchling>=1.26"]
@@ -41,6 +51,9 @@ packages = ["src/junctioniq"]
 
 [tool.uv]
 default-groups = ["dev"]
+# trackers asks for the full opencv-python, which needs desktop GUI libraries; the headless
+# build provides the same cv2 module, so drop the full one.
+override-dependencies = ["opencv-python; sys_platform == 'never'"]
 
 [tool.ruff]
 line-length = 100

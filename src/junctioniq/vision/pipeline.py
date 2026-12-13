@@ -18,6 +18,7 @@ import cv2
 import numpy as np
 import supervision as sv
 import yaml
+from trackers import ByteTrackTracker
 
 from junctioniq.vision.detector import GROUPS, YOLOXDetector
 from junctioniq.vision.queues import CameraMotion, QueueEstimator
@@ -37,6 +38,29 @@ def load_zones(path: Path | None) -> dict[str, sv.PolygonZone]:
         )
         for name, points in data.items()
     }
+
+
+def make_tracker(fps: float) -> ByteTrackTracker:
+    """ByteTrack from Roboflow's trackers library (it replaced supervision's ByteTrack).
+
+    The thresholds match the detector's confidence floor, so a box the detector keeps can
+    start a track, and a vehicle is tracked from its first frame.
+    """
+    return ByteTrackTracker(
+        frame_rate=fps,
+        lost_track_buffer=30,
+        track_activation_threshold=0.3,
+        high_conf_det_threshold=0.5,
+        minimum_consecutive_frames=1,
+    )
+
+
+def track(tracker: ByteTrackTracker, detections: sv.Detections) -> sv.Detections:
+    """Tracked detections only: the tracker marks boxes it could not match with id -1."""
+    tracked = tracker.update(detections)
+    if len(tracked) == 0:
+        return tracked
+    return tracked[tracked.tracker_id >= 0]
 
 
 def draw(frame: np.ndarray, detections: sv.Detections, queued: np.ndarray, zones, text: str):
@@ -76,7 +100,7 @@ def run(
     out_dir.mkdir(parents=True, exist_ok=True)
 
     detector = YOLOXDetector(model_path, conf=conf)
-    tracker = sv.ByteTrack(frame_rate=round(fps))
+    tracker = make_tracker(fps)
     motion = CameraMotion()
     zones = load_zones(zones_file)
     estimator = QueueEstimator(fps=fps, zones=zones)
@@ -99,7 +123,7 @@ def run(
             ok, frame = cap.read()
             if not ok:
                 break
-            detections = tracker.update_with_detections(detector(frame))
+            detections = track(tracker, detector(frame))
             transform = motion.update(frame, detections.xyxy)
             queued = estimator.update(detections, transform)
             for tid, cid in zip(detections.tracker_id, detections.class_id, strict=True):
