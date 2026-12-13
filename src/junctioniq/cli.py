@@ -121,6 +121,7 @@ def cmd_export_demo(args) -> None:
         policies=args.policies,
         results_csv=args.results,
         workers=args.workers,
+        every=args.every,
     )
     print(f"Wrote {path}")
 
@@ -204,6 +205,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--policies", nargs="+")
     s.add_argument("--results", type=Path, default=Path("results/results.csv"))
     s.add_argument("--workers", type=int, default=2)
+    s.add_argument("--every", type=int, default=2, help="seconds between frames")
     s.set_defaults(func=cmd_export_demo)
 
     s = sub.add_parser("serve", help="run the web dashboard and API")

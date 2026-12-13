@@ -87,8 +87,10 @@ def geometry(scenario: str | Path = "kowdenahalli") -> dict:
             }
         )
     centers = np.array([j["center"] for j in junctions])
-    lo = centers.min(axis=0) - VIEW_MARGIN_M
-    hi = centers.max(axis=0) + VIEW_MARGIN_M
+    points = np.array([p for lane in lanes for p in lane["shape"]])
+    # Around the junctions, but no further than the roads go.
+    lo = np.maximum(centers.min(axis=0) - VIEW_MARGIN_M, points.min(axis=0) - 8.0)
+    hi = np.minimum(centers.max(axis=0) + VIEW_MARGIN_M, points.max(axis=0) + 8.0)
     other_nodes = [
         _pt(n.getShape()[0]) if n.getShape() else _pt(n.getCoord())
         for n in net.getNodes()
@@ -231,6 +233,7 @@ def export_demo(
     results_csv: Path | None = None,
     scenario: str = "kowdenahalli",
     workers: int = 2,
+    every: int = 2,
     log=print,
 ) -> Path:
     """Write the static dashboard's data: geometry, results and one replay per controller/day."""
@@ -243,7 +246,7 @@ def export_demo(
         )
 
     jobs = [
-        (policy, seed, scale, model if policy == "dqn" else None, scenario)
+        (policy, seed, scale, model if policy == "dqn" else None, scenario, every)
         for seed in seeds
         for policy in policies
     ]
@@ -270,6 +273,7 @@ def export_demo(
         "policies": [{"id": p, "label": PolicySpec.parse(p).label} for p in policies],
         "seeds": seeds,
         "scale": scale,
+        "every": every,
         "replays": replays,
         "results": "results.json" if results_csv and results_csv.is_file() else None,
     }
