@@ -17,6 +17,7 @@ from __future__ import annotations
 import contextlib
 import tempfile
 import xml.etree.ElementTree as ET
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar, Literal
@@ -164,6 +165,8 @@ class JunctionEnv(gym.Env):
         self.metrics = EpisodeMetrics()
         self._prev_wait = 0.0
         self.sim_time = 0
+        # Called after every simulated second, e.g. to record a replay (junctioniq.replay).
+        self.on_second: Callable[[JunctionEnv], None] | None = None
 
     # ----- episode control -------------------------------------------------
 
@@ -285,6 +288,13 @@ class JunctionEnv(gym.Env):
             self._tmp.cleanup()
             self._tmp = None
 
+    @property
+    def connection(self):
+        """The running SUMO connection (libsumo or TraCI module), for reading extra state."""
+        if self._sumo is None:
+            raise RuntimeError("Call reset() first")
+        return self._sumo
+
     # ----- simulation ------------------------------------------------------
 
     _steps_this_call = 0
@@ -313,6 +323,8 @@ class JunctionEnv(gym.Env):
         self._junction_queue = sum(s.lane.getLastStepHaltingNumber(lane) for lane in self._in_lanes)
         self.metrics.on_second(stopped, self._junction_queue)
         self.metrics.switches = sum(c.switches for c in self.controllers)
+        if self.on_second is not None:
+            self.on_second(self)
 
     def _mean_speed(self) -> float:
         s = self._sumo

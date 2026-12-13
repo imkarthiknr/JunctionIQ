@@ -1,18 +1,51 @@
 # JunctionIQ: Learning Traffic Signal Control for Bengaluru Junctions
 
-[![CI](https://github.com/imkarthiknr/Synchronous-Traffic-Light/actions/workflows/ci.yml/badge.svg)](https://github.com/imkarthiknr/Synchronous-Traffic-Light/actions/workflows/ci.yml)
+[![CI](https://github.com/imkarthiknr/JunctionIQ/actions/workflows/ci.yml/badge.svg)](https://github.com/imkarthiknr/JunctionIQ/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-Double%20DQN-ee4c2c?logo=pytorch&logoColor=white)
-![SUMO](https://img.shields.io/badge/SUMO-1.27-1f6feb)
+![SUMO](https://img.shields.io/badge/SUMO-1.29-1f6feb)
 ![Gymnasium](https://img.shields.io/badge/Gymnasium-env-0081a5)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 
-JunctionIQ controls the traffic signals of four connected junctions in Kowdenahalli, Bengaluru. It has two parts:
+JunctionIQ controls the traffic signals of four connected junctions in Kowdenahalli, Bengaluru. It has three parts:
 
 1. **Vision:** counts vehicles and queues in road video with YOLOX and ByteTrack.
 2. **Control:** learns when to switch the lights with a Double DQN in the SUMO traffic simulator, and is compared against the controllers a city would actually use.
+3. **Dashboard:** replays any two controllers side by side on the same simulated day, in the browser.
 
-This repository started as my 2021 college project, *Synchronous Traffic Light*. In 2026 it was rewritten from scratch as **JunctionIQ milestone 1**: one tested Python package with a command-line tool and reproducible results. See [What changed from 2021](#what-changed-from-2021).
+This repository started as my 2021 college project, *Synchronous Traffic Light*. In 2026 it was rewritten from scratch as **JunctionIQ milestone 1**: one tested Python package with a command-line tool and reproducible results. Version 0.2 adds the web dashboard, a simulation API and a Docker image. See [What changed from 2021](#what-changed-from-2021).
+
+![The dashboard: the city's fixed-time plan (left) and the learned controller (right) on the same rush hour](docs/images/dashboard-demo.gif)
+
+## Try the demo
+
+The quickest way is Docker. It builds the dashboard and runs the simulation API in one container:
+
+```bash
+git clone https://github.com/imkarthiknr/JunctionIQ.git
+cd JunctionIQ
+docker build -t junctioniq .
+docker run --rm -p 8000:8000 junctioniq      # then open http://localhost:8000
+```
+
+Pick two controllers, a day and a demand level, and press **Simulate**. A full rush hour takes about 5 seconds to simulate, and each result is cached.
+
+Without Docker, use uv and Node.js 20.19 or newer:
+
+```bash
+uv sync --all-extras                         # or scripts/install_cpu.sh without an NVIDIA GPU
+(cd web && npm ci && npm run build)
+uv run junctioniq serve                      # http://127.0.0.1:8000
+```
+
+The dashboard also works as a static site with pre-recorded days, which is what the GitHub Pages workflow publishes:
+
+```bash
+uv run junctioniq export-demo                # records 5 controllers × 2 days into web/public/demo
+(cd web && npm run build)                    # web/dist is now a self-contained site
+```
 
 ![Vehicles tracked in Bengaluru traffic: green boxes are moving, red boxes are queued](docs/images/vision-demo.gif)
 
@@ -29,7 +62,7 @@ All six controllers drove the same 10 simulated rush hours. That means the same 
 | **Max-pressure** | **128.6 ± 11.5** | **23.3 ± 5.4** | **10.4 ± 2.5** | **42.4** | 0.0 |
 | **Double DQN (this project)** | **138.9 ± 18.4** | 25.8 ± 6.5 | 11.5 ± 3.0 | 47.4 | 0.0 |
 
-Mean ± standard deviation over the 10 days. "Unfinished" counts vehicles still stuck 30 minutes after the rush hour ended. Full per-day numbers are in [`results/`](results).
+Mean ± standard deviation over the 10 days. "Unfinished" counts vehicles still stuck 30 minutes after the rush hour ended. Full per-day numbers are in [`results/`](results). Re-running with SUMO 1.29 in December 2026 gave the same numbers.
 
 - The learned controller cuts the average trip by **53%** against the best fixed-time plan and by **32%** against SUMO's vehicle-actuated control, with queues 2–3 times shorter.
 - **It does not beat max-pressure.** That simple rule, which has a stability guarantee, is about 8% better here; a small network with short links is where it shines. Beating it, and scaling beyond one joint action, are the goals of [milestone 2](ROADMAP.md).
@@ -58,7 +91,9 @@ uv run junctioniq evaluate --policies fixed fixed:20 actuated random max-pressur
 
 ![Training curve](docs/images/training.png)
 
-**Vision.** YOLOX finds vehicles in each frame and ByteTrack follows them. The camera's own panning and zooming is estimated from the background and subtracted. A vehicle that stays still on the road for a second counts as queued. With a fixed camera you can draw one zone per lane and get a queue per approach, which is the same kind of number the controller uses.
+**Vision.** YOLOX finds vehicles in each frame and ByteTrack (from Roboflow's `trackers` library) follows them. The camera's own panning and zooming is estimated from the background and subtracted. A vehicle that stays still on the road for a second counts as queued. With a fixed camera you can draw one zone per lane and get a queue per approach, which is the same kind of number the controller uses.
+
+**Dashboard.** `junctioniq serve` runs a FastAPI service. Each request simulates one day in a separate process, records every vehicle's position and every signal's colour, and returns them as a compact replay. The React app draws both replays on a canvas in step, with the queue over time underneath. Without the API it falls back to the replays that `export-demo` wrote.
 
 The full details, including observation, reward and evaluation protocol, are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
@@ -69,8 +104,8 @@ The full details, including observation, reward and evaluation protocol, are in 
 You need Python 3.11+ and [uv](https://docs.astral.sh/uv/). SUMO is installed from PyPI, so there's nothing else to set up.
 
 ```bash
-git clone https://github.com/imkarthiknr/Synchronous-Traffic-Light.git
-cd Synchronous-Traffic-Light
+git clone https://github.com/imkarthiknr/JunctionIQ.git
+cd JunctionIQ
 uv sync --all-extras            # on a machine without an NVIDIA GPU: scripts/install_cpu.sh
 
 uv run junctioniq simulate --policy max-pressure                                   # one rush hour
@@ -86,6 +121,9 @@ uv run junctioniq detect data/bangalore-traffic-15s.mp4 --out outputs/vision    
 | `evaluate` | Compares controllers on the same days; writes a CSV, a Markdown table and plots |
 | `detect` | Counts vehicles and queues in a video; writes a CSV, a summary and an annotated video |
 | `build-network` | Rebuilds the SUMO network from the OSM extract |
+| `serve` | Runs the simulation API and, once `web/` is built, the dashboard |
+| `replay` | Records one day as a replay JSON file for the dashboard |
+| `export-demo` | Records the dashboard's static demo days |
 
 ## Project structure
 
@@ -97,8 +135,11 @@ src/junctioniq/
 ├── control.py               fixed-time, actuated, max-pressure, random and DQN policies
 ├── rl/                      Double DQN, replay buffer, training loop
 ├── evaluate.py              controller comparison, tables, plots
+├── replay.py                day recordings and network geometry for the dashboard
+├── api.py                   FastAPI service behind the dashboard
 ├── vision/                  YOLOX detector, camera-motion compensation, queues, pipeline
 └── cli.py                   the junctioniq command
+web/        React 19 + TypeScript dashboard (Vite)
 configs/    training configuration          models/   the published model
 results/    the published evaluation        data/     15 s demo clip
 docs/       figures                         tests/    pytest suite
@@ -107,12 +148,13 @@ docs/       figures                         tests/    pytest suite
 ## Testing
 
 ```bash
-uv run pytest            # 43 tests, about 15 s, real SUMO simulations
+uv run pytest            # 57 tests, about 30 s, real SUMO simulations
 uv run pytest -m model   # the detector on the demo clip (downloads YOLOX, 35 MB)
 uv run ruff check .
+cd web && npm test && npm run typecheck   # dashboard logic
 ```
 
-CI runs the tests on Python 3.11 and 3.13 with a CPU-only PyTorch. It also checks that the committed network rebuilds identically from its OSM source, compares three controllers in a short simulation, and runs the detector on the demo clip.
+CI runs the tests on Python 3.11 and 3.13 with a CPU-only PyTorch. It also checks that the committed network rebuilds identically from its OSM source, compares three controllers in a short simulation, runs the detector on the demo clip, type-checks, tests and builds the dashboard, and builds the Docker image and calls its API.
 
 ## What changed from 2021
 
@@ -125,8 +167,9 @@ CI runs the tests on Python 3.11 and 3.13 with a CPU-only PyTorch. It also check
 | DQN without a target network, fitted one sample at a time, judged on its own training run | Double DQN with batched updates, validation days for model selection, held-out test days |
 | No baseline; results quoted as percentages from one run | Fixed-time, actuated, max-pressure and random baselines on the same 10 days |
 | Right-hand traffic | Left-hand traffic, as in India |
+| Results only in a terminal | A web dashboard, an API and a Docker image |
 | Counted cars, motorbikes and trucks per frame | Tracks each vehicle, compensates camera motion and counts queued vehicles, optionally per lane zone |
-| No tests | 44 tests, Ruff and GitHub Actions |
+| No tests | 64 tests, Ruff and GitHub Actions |
 
 The bundled code, SUMO and videos are still in the git history at commit `9afc6d2`.
 

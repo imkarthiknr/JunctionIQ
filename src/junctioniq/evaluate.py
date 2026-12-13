@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from junctioniq.control import CONTROL_MODE, make_policy
+from junctioniq.control import CONTROL_MODE, Policy, make_policy
 from junctioniq.sim.env import JunctionEnv
 
 METRICS = [
@@ -56,15 +56,17 @@ class PolicySpec:
         }[self.name]
 
 
-def run_day(
+def make_env(
     spec: PolicySpec,
-    seed: int,
     scale: float = 1.0,
     model: Path | None = None,
     scenario: str = "kowdenahalli",
     drain: int = 1800,
-) -> tuple[dict[str, float], list[int]]:
-    """Simulate one day with one controller. Returns the metrics and the per-second queue."""
+) -> tuple[JunctionEnv, Policy]:
+    """The environment and policy for one controller, set up the way it was evaluated.
+
+    A DQN model brings its own decision interval, yellow and minimum green.
+    """
     env_kwargs = {}
     if spec.name == "dqn":
         from junctioniq.rl.dqn import DQNAgent
@@ -80,14 +82,32 @@ def run_day(
         fixed_green=spec.fixed_green,
         **env_kwargs,
     )
-    policy = make_policy(spec.name, model)
+    return env, make_policy(spec.name, model)
+
+
+def run_episode(env: JunctionEnv, policy: Policy, seed: int) -> dict[str, float]:
+    """Run one day to the end and return its metrics. The caller closes ``env``."""
+    obs, _ = env.reset(seed=seed)
+    done = False
+    while not done:
+        obs, _, term, trunc, info = env.step(policy(env, obs))
+        done = term or trunc
+    return info["metrics"]
+
+
+def run_day(
+    spec: PolicySpec,
+    seed: int,
+    scale: float = 1.0,
+    model: Path | None = None,
+    scenario: str = "kowdenahalli",
+    drain: int = 1800,
+) -> tuple[dict[str, float], list[int]]:
+    """Simulate one day with one controller. Returns the metrics and the per-second queue."""
+    env, policy = make_env(spec, scale, model, scenario, drain)
     try:
-        obs, _ = env.reset(seed=seed)
-        done = False
-        while not done:
-            obs, _, term, trunc, info = env.step(policy(env, obs))
-            done = term or trunc
-        return info["metrics"], list(env.metrics.queue_trace)
+        metrics = run_episode(env, policy, seed)
+        return metrics, list(env.metrics.queue_trace)
     finally:
         env.close()
 

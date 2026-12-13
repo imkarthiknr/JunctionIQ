@@ -30,7 +30,9 @@ JunctionIQ is planned in four milestones. Milestone 1 is in this repository now.
 
 ## Milestone 4: product layer
 
-- [ ] FastAPI service: run simulations and evaluations, stream junction state
-- [ ] React 19 dashboard: live map of the junctions, queues, signal phases and controller
-      comparison
-- [ ] Docker image and a hosted demo
+- [x] FastAPI service: run simulations and return recorded days (0.2.0)
+- [ ] Stream junction state while a simulation runs, and run full evaluations from the API
+- [x] React 19 dashboard: map of the junctions, queues, signal phases and controller
+      comparison (0.2.0)
+- [x] Docker image (0.2.0)
+- [ ] Hosted demo: the Pages workflow is ready and needs Pages turned on in the repository
