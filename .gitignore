@@ -10,6 +10,7 @@ build/
 
 # Run outputs (training, evaluation, vision)
 runs/
+!results/resco/runs/
 outputs/
 *.onnx
 
@@ -21,3 +22,6 @@ outputs/
 Thumbs.db
 .idea/
 .vscode/
+# RESCO: keep the seed-1 model per map (3 MB), not all five seeds
+results/resco/runs/*/seed*/model.pt
+!results/resco/runs/*/seed1/model.pt

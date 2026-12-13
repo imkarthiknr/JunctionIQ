@@ -1,0 +1,624 @@
+{
+  "meta": {
+    "maps": [
+      "cologne1",
+      "cologne3",
+      "cologne8",
+      "ingolstadt1",
+      "ingolstadt7",
+      "ingolstadt21"
+    ],
+    "policies": [
+      "fixed",
+      "actuated",
+      "max-pressure",
+      "dqn"
+    ],
+    "train_seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "eval_seeds": [
+      1000,
+      1001,
+      1002,
+      1003,
+      1004
+    ],
+    "episodes": 100,
+    "published_source": "Ault and Sharon, Reinforcement Learning Benchmarks for Traffic Signal Control, NeurIPS 2021 Datasets and Benchmarks Track, Table 1"
+  },
+  "maps": {
+    "cologne1": {
+      "title": "Cologne single",
+      "signals": null,
+      "ours": {
+        "fixed": {
+          "delay": [
+            43.46,
+            0.27
+          ],
+          "trip_time": [
+            61.89,
+            0.27
+          ],
+          "wait": [
+            27.23,
+            0.2
+          ]
+        },
+        "actuated": {
+          "delay": [
+            61.56,
+            4.77
+          ],
+          "trip_time": [
+            75.76,
+            3.9
+          ],
+          "wait": [
+            36.58,
+            2.66
+          ]
+        },
+        "max-pressure": {
+          "delay": [
+            16.43,
+            0.45
+          ],
+          "trip_time": [
+            37.87,
+            0.45
+          ],
+          "wait": [
+            5.64,
+            0.21
+          ]
+        },
+        "dqn": {
+          "delay": [
+            14.35,
+            0.3
+          ],
+          "trip_time": [
+            36.03,
+            0.23
+          ],
+          "wait": [
+            5.1,
+            0.16
+          ]
+        },
+        "dqn-best-episode": {
+          "delay": [
+            14.11,
+            0.2
+          ],
+          "trip_time": [
+            35.98,
+            0.15
+          ],
+          "wait": [
+            5.03,
+            0.17
+          ]
+        }
+      },
+      "published": {
+        "IDQN": {
+          "delay": 26.05,
+          "trip_time": 43.59,
+          "wait": 7.98
+        },
+        "IPPO": {
+          "delay": 55.07,
+          "trip_time": 67.7,
+          "wait": 26.15
+        },
+        "MPLight": {
+          "delay": 28.74,
+          "trip_time": 45.85,
+          "wait": 8.61
+        },
+        "FMA2C": {
+          "delay": 30.12,
+          "trip_time": 47.31,
+          "wait": 11.23
+        }
+      }
+    },
+    "cologne3": {
+      "title": "Cologne corridor",
+      "signals": null,
+      "ours": {
+        "fixed": {
+          "delay": [
+            36.63,
+            0.93
+          ],
+          "trip_time": [
+            72.09,
+            0.89
+          ],
+          "wait": [
+            23.24,
+            0.72
+          ]
+        },
+        "actuated": {
+          "delay": [
+            46.04,
+            21.51
+          ],
+          "trip_time": [
+            79.58,
+            17.19
+          ],
+          "wait": [
+            29.62,
+            18.28
+          ]
+        },
+        "max-pressure": {
+          "delay": [
+            16.49,
+            0.21
+          ],
+          "trip_time": [
+            53.33,
+            0.19
+          ],
+          "wait": [
+            6.46,
+            0.15
+          ]
+        },
+        "dqn": {
+          "delay": [
+            16.18,
+            0.3
+          ],
+          "trip_time": [
+            52.85,
+            0.19
+          ],
+          "wait": [
+            6.44,
+            0.14
+          ]
+        },
+        "dqn-best-episode": {
+          "delay": [
+            15.63,
+            0.17
+          ],
+          "trip_time": [
+            52.51,
+            0.16
+          ],
+          "wait": [
+            6.21,
+            0.15
+          ]
+        }
+      },
+      "published": {
+        "IDQN": {
+          "delay": 23.99,
+          "trip_time": 59.0,
+          "wait": 8.5
+        },
+        "IPPO": {
+          "delay": 22.13,
+          "trip_time": 57.45,
+          "wait": 7.37
+        },
+        "MPLight": {
+          "delay": 83.65,
+          "trip_time": 102.3,
+          "wait": 46.25
+        },
+        "FMA2C": {
+          "delay": 25.37,
+          "trip_time": 61.68,
+          "wait": 11.3
+        }
+      }
+    },
+    "cologne8": {
+      "title": "Cologne region",
+      "signals": null,
+      "ours": {
+        "fixed": {
+          "delay": [
+            48.55,
+            0.9
+          ],
+          "trip_time": [
+            113.39,
+            0.94
+          ],
+          "wait": [
+            30.24,
+            0.69
+          ]
+        },
+        "actuated": {
+          "delay": [
+            41.37,
+            2.11
+          ],
+          "trip_time": [
+            106.6,
+            2.56
+          ],
+          "wait": [
+            21.78,
+            1.54
+          ]
+        },
+        "max-pressure": {
+          "delay": [
+            21.76,
+            0.47
+          ],
+          "trip_time": [
+            86.66,
+            0.54
+          ],
+          "wait": [
+            7.1,
+            0.25
+          ]
+        },
+        "dqn": {
+          "delay": [
+            17.16,
+            0.3
+          ],
+          "trip_time": [
+            82.11,
+            0.33
+          ],
+          "wait": [
+            5.14,
+            0.29
+          ]
+        },
+        "dqn-best-episode": {
+          "delay": [
+            17.47,
+            0.14
+          ],
+          "trip_time": [
+            82.34,
+            0.2
+          ],
+          "wait": [
+            5.17,
+            0.12
+          ]
+        }
+      },
+      "published": {
+        "IDQN": {
+          "delay": 22.06,
+          "trip_time": 86.02,
+          "wait": 5.46
+        },
+        "IPPO": {
+          "delay": 21.49,
+          "trip_time": 85.54,
+          "wait": 5.01
+        },
+        "MPLight": {
+          "delay": 60.42,
+          "trip_time": 123.93,
+          "wait": 30.34
+        },
+        "FMA2C": {
+          "delay": 33.28,
+          "trip_time": 97.53,
+          "wait": 14.19
+        }
+      }
+    },
+    "ingolstadt1": {
+      "title": "Ingolstadt single",
+      "signals": null,
+      "ours": {
+        "fixed": {
+          "delay": [
+            30.24,
+            0.41
+          ],
+          "trip_time": [
+            48.57,
+            0.4
+          ],
+          "wait": [
+            17.29,
+            0.33
+          ]
+        },
+        "actuated": {
+          "delay": [
+            21.23,
+            1.85
+          ],
+          "trip_time": [
+            40.09,
+            1.48
+          ],
+          "wait": [
+            10.45,
+            1.13
+          ]
+        },
+        "max-pressure": {
+          "delay": [
+            14.36,
+            0.27
+          ],
+          "trip_time": [
+            33.42,
+            0.22
+          ],
+          "wait": [
+            4.28,
+            0.16
+          ]
+        },
+        "dqn": {
+          "delay": [
+            12.02,
+            0.15
+          ],
+          "trip_time": [
+            31.41,
+            0.15
+          ],
+          "wait": [
+            3.72,
+            0.1
+          ]
+        },
+        "dqn-best-episode": {
+          "delay": [
+            11.3,
+            0.29
+          ],
+          "trip_time": [
+            30.96,
+            0.28
+          ],
+          "wait": [
+            3.61,
+            0.27
+          ]
+        }
+      },
+      "published": {
+        "IDQN": {
+          "delay": 21.48,
+          "trip_time": 35.29,
+          "wait": 3.93
+        },
+        "IPPO": {
+          "delay": 19.85,
+          "trip_time": 34.19,
+          "wait": 3.21
+        },
+        "MPLight": {
+          "delay": 28.31,
+          "trip_time": 41.07,
+          "wait": 8.27
+        },
+        "FMA2C": {
+          "delay": 25.36,
+          "trip_time": 39.4,
+          "wait": 7.27
+        }
+      }
+    },
+    "ingolstadt7": {
+      "title": "Ingolstadt corridor",
+      "signals": null,
+      "ours": {
+        "fixed": {
+          "delay": [
+            129.3,
+            3.59
+          ],
+          "trip_time": [
+            146.38,
+            4.11
+          ],
+          "wait": [
+            77.05,
+            3.25
+          ]
+        },
+        "actuated": {
+          "delay": [
+            32.41,
+            0.43
+          ],
+          "trip_time": [
+            73.72,
+            0.43
+          ],
+          "wait": [
+            14.63,
+            0.3
+          ]
+        },
+        "max-pressure": {
+          "delay": [
+            213.11,
+            3.81
+          ],
+          "trip_time": [
+            73.62,
+            0.33
+          ],
+          "wait": [
+            20.29,
+            0.23
+          ]
+        },
+        "dqn": {
+          "delay": [
+            209.62,
+            2.17
+          ],
+          "trip_time": [
+            70.1,
+            0.3
+          ],
+          "wait": [
+            18.76,
+            0.26
+          ]
+        },
+        "dqn-best-episode": {
+          "delay": [
+            38.63,
+            0.64
+          ],
+          "trip_time": [
+            76.35,
+            1.64
+          ],
+          "wait": [
+            17.37,
+            0.96
+          ]
+        }
+      },
+      "published": {
+        "IDQN": {
+          "delay": 31.19,
+          "trip_time": 68.69,
+          "wait": 8.71
+        },
+        "IPPO": {
+          "delay": 30.7,
+          "trip_time": 68.34,
+          "wait": 8.2
+        },
+        "MPLight": {
+          "delay": 48.21,
+          "trip_time": 76.58,
+          "wait": 15.05
+        },
+        "FMA2C": {
+          "delay": 48.99,
+          "trip_time": 85.03,
+          "wait": 21.9
+        }
+      }
+    },
+    "ingolstadt21": {
+      "title": "Ingolstadt region",
+      "signals": null,
+      "ours": {
+        "fixed": {
+          "delay": [
+            207.11,
+            131.88
+          ],
+          "trip_time": [
+            337.52,
+            114.06
+          ],
+          "wait": [
+            156.21,
+            119.18
+          ]
+        },
+        "actuated": {
+          "delay": [
+            102.0,
+            31.28
+          ],
+          "trip_time": [
+            242.93,
+            35.3
+          ],
+          "wait": [
+            60.68,
+            28.33
+          ]
+        },
+        "max-pressure": {
+          "delay": [
+            196.7,
+            23.48
+          ],
+          "trip_time": [
+            233.29,
+            22.54
+          ],
+          "wait": [
+            64.04,
+            18.67
+          ]
+        },
+        "dqn": {
+          "delay": [
+            257.7,
+            34.57
+          ],
+          "trip_time": [
+            279.15,
+            27.86
+          ],
+          "wait": [
+            113.73,
+            29.16
+          ]
+        },
+        "dqn-best-episode": {
+          "delay": [
+            83.91,
+            2.13
+          ],
+          "trip_time": [
+            219.04,
+            2.55
+          ],
+          "wait": [
+            41.93,
+            1.99
+          ]
+        }
+      },
+      "published": {
+        "IDQN": {
+          "delay": 59.64,
+          "trip_time": 197.23,
+          "wait": 20.19
+        },
+        "IPPO": {
+          "delay": 67.65,
+          "trip_time": 205.44,
+          "wait": 26.45
+        },
+        "MPLight": {
+          "delay": 78.16,
+          "trip_time": 215.72,
+          "wait": 34.57
+        },
+        "FMA2C": {
+          "delay": 90.42,
+          "trip_time": 226.5,
+          "wait": 44.16
+        }
+      }
+    }
+  }
+}

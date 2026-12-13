@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NetworkView } from "./components/NetworkView";
 import { QueueChart } from "./components/QueueChart";
+import { RescoTable } from "./components/RescoTable";
 import { ResultsTable } from "./components/ResultsTable";
 import { connect, type DataSource } from "./lib/data";
 import { clock, frameIndexAt, improvement, lastTime, totalQueue } from "./lib/replay";
@@ -358,6 +359,21 @@ export default function App() {
           </p>
         </section>
       )}
+
+      <section className="card">
+        <div className="card-head">
+          <h3>RESCO benchmark</h3>
+          <span className="muted">Average delay per vehicle (s), six real-world SUMO tasks</span>
+        </div>
+        <RescoTable />
+        <p className="hint">
+          One Double DQN per signal has the lowest delay on the three Cologne tasks and Ingolstadt
+          single, though only just ahead of max-pressure on the Cologne corridor. On the Ingolstadt corridor and region it starves one side road: hundreds of cars
+          wait to enter, unseen by the controller, so delay jumps. SUMO's actuated control, which
+          serves every phase in turn, does far better there. RESCO's published numbers come from
+          an older SUMO and different signal logic, so read them as a guide.
+        </p>
+      </section>
 
       <section className="how">
         <article>

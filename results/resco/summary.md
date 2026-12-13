@@ -1,0 +1,43 @@
+### Avg. delay (s per vehicle, lower is better)
+
+| Controller | Cologne single | Cologne corridor | Cologne region | Ingolstadt single | Ingolstadt corridor | Ingolstadt region |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fixed-time (network's plan) (ours) | 43.46 ± 0.27 | 36.63 ± 0.93 | 48.55 ± 0.90 | 30.24 ± 0.41 | 129.30 ± 3.59 | 207.11 ± 131.88 |
+| Actuated (SUMO) (ours) | 61.56 ± 4.77 | 46.04 ± 21.51 | 41.37 ± 2.11 | 21.23 ± 1.85 | 32.41 ± 0.43 | 102.00 ± 31.28 |
+| Max-pressure (ours) | 16.43 ± 0.45 | 16.49 ± 0.21 | 21.76 ± 0.47 | 14.36 ± 0.27 | 213.11 ± 3.81 | 196.70 ± 23.48 |
+| **Independent Double DQN (ours), best training hour** | 14.11 ± 0.20 | 15.63 ± 0.17 | 17.47 ± 0.14 | 11.30 ± 0.29 | 38.63 ± 0.64 | 83.91 ± 2.13 |
+| **Independent Double DQN (ours), final policy** | 14.35 ± 0.30 | 16.18 ± 0.30 | 17.16 ± 0.30 | 12.02 ± 0.15 | 209.62 ± 2.17 | 257.70 ± 34.57 |
+| IDQN (RESCO, published) | 26.05 | 23.99 | 22.06 | 21.48 | 31.19 | 59.64 |
+| IPPO (RESCO, published) | 55.07 | 22.13 | 21.49 | 19.85 | 30.70 | 67.65 |
+| MPLight (RESCO, published) | 28.74 | 83.65 | 60.42 | 28.31 | 48.21 | 78.16 |
+| FMA2C (RESCO, published) | 30.12 | 25.37 | 33.28 | 25.36 | 48.99 | 90.42 |
+
+### Avg. trip time (s per vehicle, lower is better)
+
+| Controller | Cologne single | Cologne corridor | Cologne region | Ingolstadt single | Ingolstadt corridor | Ingolstadt region |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fixed-time (network's plan) (ours) | 61.89 ± 0.27 | 72.09 ± 0.89 | 113.39 ± 0.94 | 48.57 ± 0.40 | 146.38 ± 4.11 | 337.52 ± 114.06 |
+| Actuated (SUMO) (ours) | 75.76 ± 3.90 | 79.58 ± 17.19 | 106.60 ± 2.56 | 40.09 ± 1.48 | 73.72 ± 0.43 | 242.93 ± 35.30 |
+| Max-pressure (ours) | 37.87 ± 0.45 | 53.33 ± 0.19 | 86.66 ± 0.54 | 33.42 ± 0.22 | 73.62 ± 0.33 | 233.29 ± 22.54 |
+| **Independent Double DQN (ours), best training hour** | 35.98 ± 0.15 | 52.51 ± 0.16 | 82.34 ± 0.20 | 30.96 ± 0.28 | 76.35 ± 1.64 | 219.04 ± 2.55 |
+| **Independent Double DQN (ours), final policy** | 36.03 ± 0.23 | 52.85 ± 0.19 | 82.11 ± 0.33 | 31.41 ± 0.15 | 70.10 ± 0.30 | 279.15 ± 27.86 |
+| IDQN (RESCO, published) | 43.59 | 59.00 | 86.02 | 35.29 | 68.69 | 197.23 |
+| IPPO (RESCO, published) | 67.70 | 57.45 | 85.54 | 34.19 | 68.34 | 205.44 |
+| MPLight (RESCO, published) | 45.85 | 102.30 | 123.93 | 41.07 | 76.58 | 215.72 |
+| FMA2C (RESCO, published) | 47.31 | 61.68 | 97.53 | 39.40 | 85.03 | 226.50 |
+
+### Avg. wait (s per vehicle, lower is better)
+
+| Controller | Cologne single | Cologne corridor | Cologne region | Ingolstadt single | Ingolstadt corridor | Ingolstadt region |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fixed-time (network's plan) (ours) | 27.23 ± 0.20 | 23.24 ± 0.72 | 30.24 ± 0.69 | 17.29 ± 0.33 | 77.05 ± 3.25 | 156.21 ± 119.18 |
+| Actuated (SUMO) (ours) | 36.58 ± 2.66 | 29.62 ± 18.28 | 21.78 ± 1.54 | 10.45 ± 1.13 | 14.63 ± 0.30 | 60.68 ± 28.33 |
+| Max-pressure (ours) | 5.64 ± 0.21 | 6.46 ± 0.15 | 7.10 ± 0.25 | 4.28 ± 0.16 | 20.29 ± 0.23 | 64.04 ± 18.67 |
+| **Independent Double DQN (ours), best training hour** | 5.03 ± 0.17 | 6.21 ± 0.15 | 5.17 ± 0.12 | 3.61 ± 0.27 | 17.37 ± 0.96 | 41.93 ± 1.99 |
+| **Independent Double DQN (ours), final policy** | 5.10 ± 0.16 | 6.44 ± 0.14 | 5.14 ± 0.29 | 3.72 ± 0.10 | 18.76 ± 0.26 | 113.73 ± 29.16 |
+| IDQN (RESCO, published) | 7.98 | 8.50 | 5.46 | 3.93 | 8.71 | 20.19 |
+| IPPO (RESCO, published) | 26.15 | 7.37 | 5.01 | 3.21 | 8.20 | 26.45 |
+| MPLight (RESCO, published) | 8.61 | 46.25 | 30.34 | 8.27 | 15.05 | 34.57 |
+| FMA2C (RESCO, published) | 11.23 | 11.30 | 14.19 | 7.27 | 21.90 | 44.16 |
+
+Ours: mean ± standard deviation over evaluation seeds 1000 to 1004 (rule-based), or over 5 training seeds (100 training hours each) for the DQN. Published: Ault and Sharon, Reinforcement Learning Benchmarks for Traffic Signal Control, NeurIPS 2021 Datasets and Benchmarks Track, Table 1 (best training episode, mean of 5 seeds).

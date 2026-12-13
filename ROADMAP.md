@@ -14,11 +14,14 @@ JunctionIQ is planned in four milestones. Milestone 1 is in this repository now.
 
 ## Milestone 2: stronger learning
 
-- [ ] PPO (Stable-Baselines3) and a per-junction (multi-agent) action space, which scales to
-      larger networks than a joint action can
+- [x] RESCO benchmark (Cologne and Ingolstadt, 1 to 21 signals) beside the published results
+- [x] A per-junction (multi-agent) action space: one Double DQN per signal, used on RESCO
+- [ ] Fairness for side roads on RESCO's Ingolstadt corridor and region (a maximum red, or the
+      entry backlog in the observation)
+- [ ] PPO (Stable-Baselines3)
 - [ ] Pressure and waiting-time rewards compared on the same evaluation days
 - [ ] Robustness: demand far outside training, a lane closure, detector noise
-- [ ] Hyper-parameter sweeps and several training seeds per result
+- [ ] Hyper-parameter sweeps (several training seeds per result: done for RESCO)
 
 ## Milestone 3: from video to control
 

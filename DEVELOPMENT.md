@@ -9,6 +9,7 @@ How the project is put together and how to work on it. The [README](README.md) h
 - [Controllers](#controllers)
 - [Double DQN](#double-dqn)
 - [Evaluation](#evaluation)
+- [RESCO benchmark](#resco-benchmark)
 - [Vision pipeline](#vision-pipeline)
 - [Testing](#testing)
 - [Continuous integration](#continuous-integration)
@@ -51,6 +52,10 @@ src/junctioniq/
 ├── rl/dqn.py              Double DQN agent and replay buffer
 ├── rl/train.py            training loop, validation, checkpoints
 ├── evaluate.py            same-day comparison of controllers, tables and plots
+├── benchmark/
+│   ├── resco.py           RESCO maps (from sumo-rl), multi-signal environment, RESCO metrics
+│   ├── idqn.py            one Double DQN per signal, trained together in stacked tensors
+│   └── run.py             training, evaluation and tables for `junctioniq resco`
 ├── replay.py              day recordings (vehicles, signals, queues) and network geometry
 ├── api.py                 FastAPI service: simulations in worker processes, cached replays
 ├── vision/                YOLOX detector, ByteTrack, camera-motion compensation, queues
@@ -58,6 +63,7 @@ src/junctioniq/
 web/                       React 19 + TypeScript dashboard (Vite, Vitest)
 configs/dqn.yaml           the training configuration used for the published results
 results/                   the published evaluation (CSV, summary table, plots)
+results/resco/             the RESCO benchmark: per-hour results, training logs, models
 scripts/                   CPU install helper, network figure
 ```
 
@@ -119,6 +125,41 @@ uv run junctioniq evaluate \
 
 Every controller drives the same 10 days: the same vehicles, the same SUMO seed, run until the network is empty (at most 30 extra minutes). The evaluation seeds 1000–1009 were not used in training or model selection. Travel time counts from each vehicle's planned departure, so time spent waiting to enter a jammed network counts too. Outputs: `results.csv` (one row per controller and day), `summary.md` (mean ± standard deviation), `travel_time.png` and `queues.png`.
 
+## RESCO benchmark
+
+[RESCO](https://github.com/Pi-Star-Lab/RESCO) (Ault and Sharon, NeurIPS 2021 Datasets and Benchmarks) is the shared yardstick for learned signal control: six SUMO tasks cut from real city scenarios, each one hour of real demand.
+
+| Task | Signals | Window |
+| --- | ---: | --- |
+| Cologne single (`cologne1`) | 1 | 07:00–08:00 |
+| Cologne corridor (`cologne3`) | 3 | 07:00–08:00 |
+| Cologne region (`cologne8`) | 8 | 07:00–08:00 |
+| Ingolstadt single (`ingolstadt1`) | 1 | 16:00–17:00 |
+| Ingolstadt corridor (`ingolstadt7`) | 7 | 16:00–17:00 |
+| Ingolstadt region (`ingolstadt21`) | 21 | 16:00–17:00 |
+
+The network and route files come from the [`sumo-rl`](https://github.com/LucasAlegre/sumo-rl) package (the `benchmark` extra), which ships RESCO's files unchanged. sumo-rl's own PettingZoo wrapper no longer starts with PettingZoo 1.25+, so [`benchmark/resco.py`](src/junctioniq/benchmark/resco.py) only reads the files and runs them with JunctionIQ's own signal logic.
+
+**Environment.** `RescoEnv` gives every signal a `SignalController` (10 s minimum green, 3 s yellow, a decision every 5 s) and a 60 s maximum green: when an agent keeps asking for the same green past 60 s, the signal moves on to the next green in its cycle. Each signal observes, per incoming lane, the queued and total vehicles within RESCO's 200 m detection range, plus its current green; its reward is minus its queued vehicles. Vehicles never teleport.
+
+**Controllers.** `fixed` runs each network's own signal plans, `actuated` turns those plans into SUMO gap-based actuated programs (5–60 s greens), `max-pressure` is the same rule as on Kowdenahalli with the same switching limits, and `dqn` is an independent Double DQN: one network per signal (obs → 128 → 128 → greens), trained together. [`benchmark/idqn.py`](src/junctioniq/benchmark/idqn.py) stacks all signals' weights into batched tensors, so the 21-signal region trains as fast as one larger network. Each trained signal exports to the plain `DQNAgent` format.
+
+**Metrics.** As in RESCO's `parse_xml_log`: SUMO's trip info for every vehicle, including those still driving or not yet inserted when the hour ends. Delay is `timeLoss + departDelay`, trip time is `duration`, wait is `waitingTime`, each averaged over vehicles.
+
+**Protocol.** Each map trains for 100 one-hour episodes with 5 training seeds. From episode 40, every 5 episodes the greedy policy runs two validation hours (SUMO seeds 500 and 501) and the best one is kept. The kept policies, and every rule-based controller, then run five evaluation hours (seeds 1000–1004). The table reports two numbers for the DQN: the final policy on the evaluation hours (our measure) and the best training hour per seed (RESCO's measure, so it matches the published table).
+
+```bash
+uv sync --all-extras                                   # includes sumo-rl
+uv run junctioniq resco --maps all --seeds 1-5 --episodes 100 --out results/resco --jobs 4
+uv run junctioniq resco --maps cologne1 --seeds 1 --episodes 20 --out runs/resco   # quick try
+uv run junctioniq resco --out results/resco --summary-only                         # rebuild the tables
+cp results/resco/summary.json web/src/data/resco.json                              # the dashboard's copy
+```
+
+Outputs: `evaluation.csv` (one row per controller, map and evaluation hour), `summary.md` and `summary.json` (mean ± standard deviation beside RESCO's published values), `meta.json`, and per map and training seed `runs/<map>/seed<n>/training.csv` and `model.pt`. The repository keeps every training log but only the seed-1 models (3 MB); `--summary-only` rebuilds the tables from `evaluation.csv` without them.
+
+**Comparing with the paper.** RESCO's Table 1 publishes the learned controllers (IDQN, IPPO, MPLight, FMA2C) only; its rule-based baselines are in figures, so ours are run here instead. The published runs used an older SUMO and RESCO's own signal logic and state, so compare our rows with each other first and with the published rows as a guide.
+
 ## Vision pipeline
 
 `junctioniq detect VIDEO` ([`vision/`](src/junctioniq/vision)):
@@ -142,7 +183,7 @@ Known limits: small two-wheelers in low-resolution footage are often missed by a
 ## Testing
 
 ```bash
-uv run pytest                  # 43 fast tests
+uv run pytest                  # 67 fast tests
 uv run pytest -m model         # needs the YOLOX download
 uv run pytest -m "not slow and not model"   # skip the evaluation test too
 ```
@@ -156,6 +197,7 @@ uv run pytest -m "not slow and not model"   # skip the evaluation test too
 | `test_train_eval.py` | A short training run end to end, YAML config, policy parsing, evaluation outputs |
 | `test_vision.py` | Letterbox, YOLOX decoding and NMS on synthetic outputs, queue logic, camera-pan compensation, motion estimation; the real model on the demo clip (`-m model`) |
 | `test_cli.py` | Seed ranges, defaults, `simulate` output |
+| `test_resco.py` | RESCO metrics, the published table, stacked DQN export and masking, all six maps load, fixed/actuated/agent hours, maximum green |
 
 ## Continuous integration
 

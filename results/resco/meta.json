@@ -1,0 +1,32 @@
+{
+  "maps": [
+    "cologne1",
+    "cologne3",
+    "cologne8",
+    "ingolstadt1",
+    "ingolstadt7",
+    "ingolstadt21"
+  ],
+  "policies": [
+    "fixed",
+    "actuated",
+    "max-pressure",
+    "dqn"
+  ],
+  "train_seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "eval_seeds": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004
+  ],
+  "episodes": 100,
+  "published_source": "Ault and Sharon, Reinforcement Learning Benchmarks for Traffic Signal Control, NeurIPS 2021 Datasets and Benchmarks Track, Table 1"
+}

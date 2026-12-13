@@ -2,6 +2,20 @@
 
 All notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- RESCO benchmark (`junctioniq resco`, `junctioniq.benchmark`): the six RESCO tasks in
+  Cologne and Ingolstadt, read from the `sumo-rl` package (new `benchmark` extra) and run with
+  JunctionIQ's signal logic, RESCO's delay, trip time and wait metrics, and tables beside
+  RESCO's published results.
+- Independent Double DQN with one network per signal, trained together in stacked tensors,
+  with validation-based model selection. Results for 5 training seeds per map are in
+  `results/resco/`, with the seed-1 models.
+- A 60 s maximum green in the RESCO environment, so a learned policy can't hold one green for
+  the whole hour.
+- Dashboard: a RESCO benchmark table.
+
 ## [0.2.0] - 2026-12-13
 
 A web dashboard and current library versions.

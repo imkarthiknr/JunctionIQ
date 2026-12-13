@@ -553,3 +553,11 @@ footer {
 footer a {
   color: var(--muted);
 }
+
+.results tr.published td {
+  color: var(--muted);
+}
+
+.resco th.num {
+  text-align: right;
+}

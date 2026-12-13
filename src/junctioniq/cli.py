@@ -138,6 +138,19 @@ def cmd_serve(args) -> None:
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
 
 
+def cmd_resco(args) -> None:
+    from junctioniq.benchmark.resco import MAPS
+    from junctioniq.benchmark.run import benchmark, load_summary, markdown_tables, write_summary
+
+    maps = list(MAPS) if args.maps == ["all"] else args.maps
+    if args.summary_only:
+        write_summary(args.out, maps, args.policies, _seeds(args.seeds), args.episodes)
+    else:
+        benchmark(maps, args.policies, _seeds(args.seeds), args.out, args.episodes, args.jobs)
+    print(markdown_tables(load_summary(args.out)))
+    print(f"Results in {args.out}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="junctioniq",
@@ -207,6 +220,22 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--workers", type=int, default=2)
     s.add_argument("--every", type=int, default=2, help="seconds between frames")
     s.set_defaults(func=cmd_export_demo)
+
+    s = sub.add_parser(
+        "resco", help="benchmark the controllers on the RESCO maps (needs the benchmark extra)"
+    )
+    s.add_argument(
+        "--maps", nargs="+", default=["all"], help="cologne1 ... ingolstadt21, or all (default)"
+    )
+    s.add_argument("--policies", nargs="+", default=["fixed", "actuated", "max-pressure", "dqn"])
+    s.add_argument("--seeds", default="1-5", help="training seeds for the DQN")
+    s.add_argument("--episodes", type=int, default=100, help="training hours per DQN seed")
+    s.add_argument("--jobs", type=int, help="parallel processes (default: all CPUs)")
+    s.add_argument("--out", type=Path, default=Path("results/resco"))
+    s.add_argument(
+        "--summary-only", action="store_true", help="rebuild the tables from existing runs"
+    )
+    s.set_defaults(func=cmd_resco)
 
     s = sub.add_parser("serve", help="run the web dashboard and API")
     s.add_argument("--host", default="127.0.0.1")
