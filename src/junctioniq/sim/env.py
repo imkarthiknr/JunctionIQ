@@ -33,7 +33,8 @@ from junctioniq.sim.signals import (
     green_states,
     joint_action_size,
 )
-from junctioniq.sim.sumo import backend, sumo_binary
+from junctioniq.sim.sumo import LIBSUMO_TAKEN, sumo_binary
+from junctioniq.sim.sumo import start as start_sumo
 
 Control = Literal["agent", "fixed", "actuated"]
 Reward = Literal["queue", "wait", "speed"]
@@ -131,6 +132,7 @@ class JunctionEnv(gym.Env):
         teleport_after: int = 300,
         fixed_green: int | None = None,
         work_dir: Path | None = None,
+        use_libsumo: bool = True,
     ) -> None:
         super().__init__()
         if delta < 1 or yellow_time < 0 or min_green < 0:
@@ -147,6 +149,9 @@ class JunctionEnv(gym.Env):
         self.gui = gui
         self.teleport_after = teleport_after
         self.fixed_green = fixed_green  # None keeps the network's own fixed-time plan
+        # libsumo is fastest but runs one simulation per process (see sim.sumo.start).
+        self.use_libsumo = use_libsumo
+        self.sumo_taken_over = False
         self._tmp = None if work_dir else tempfile.TemporaryDirectory(prefix="junctioniq-")
         self.work_dir = Path(work_dir or self._tmp.name)
         self.work_dir.mkdir(parents=True, exist_ok=True)
@@ -210,8 +215,8 @@ class JunctionEnv(gym.Env):
         if self.gui:
             args += ["--start", "--quit-on-end"]
 
-        self._sumo = backend(self.gui)
-        self._sumo.start(args)
+        self._sumo = start_sumo(args, gui=self.gui, use_libsumo=self.use_libsumo, owner=self)
+        self.sumo_taken_over = False
         s = self._sumo
         if not self._capacity:
             self._capacity = {
@@ -238,7 +243,9 @@ class JunctionEnv(gym.Env):
 
     def step(self, action: int | None) -> tuple[np.ndarray, float, bool, bool, dict]:
         if self._sumo is None:
-            raise RuntimeError("Call reset() before step()")
+            raise RuntimeError(
+                LIBSUMO_TAKEN if self.sumo_taken_over else "Call reset() before step()"
+            )
         s = self._sumo
         self._steps_this_call = 0
         if self.control == "agent":

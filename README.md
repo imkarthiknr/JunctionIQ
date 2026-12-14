@@ -8,6 +8,7 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/imkarthiknr/JunctionIQ/blob/main/notebooks/resco_quickstart.ipynb)
 
 JunctionIQ controls the traffic signals of four connected junctions in Kowdenahalli, Bengaluru. It has three parts:
 
@@ -15,7 +16,7 @@ JunctionIQ controls the traffic signals of four connected junctions in Kowdenaha
 2. **Control:** learns when to switch the lights with a Double DQN in the SUMO traffic simulator, and is compared against the controllers a city would actually use.
 3. **Dashboard:** replays any two controllers side by side on the same simulated day, in the browser.
 
-This repository started as my 2021 college project, *Synchronous Traffic Light*. In 2026 it was rewritten from scratch as **JunctionIQ milestone 1**: one tested Python package with a command-line tool and reproducible results. Version 0.2 adds the web dashboard, a simulation API and a Docker image. See [What changed from 2021](#what-changed-from-2021).
+This repository started as my 2021 college project, *Synchronous Traffic Light*. In 2026 it was rewritten from scratch as **JunctionIQ milestone 1**: one tested Python package with a command-line tool and reproducible results. Version 0.2 adds the web dashboard, a simulation API and a Docker image. Version 0.3 adds the RESCO benchmark, Gymnasium and PettingZoo environments, and a Colab notebook. See [What changed from 2021](#what-changed-from-2021).
 
 ![The dashboard: the city's fixed-time plan (left) and the learned controller (right) on the same rush hour](docs/images/dashboard-demo.gif)
 
@@ -111,6 +112,55 @@ Reproduce it (about 1.5 hours on 4 CPU cores):
 uv run junctioniq resco --maps all --seeds 1-5 --episodes 100 --out results/resco --jobs 4
 ```
 
+## Use it as a Gymnasium or PettingZoo environment
+
+[Open the Colab notebook](https://colab.research.google.com/github/imkarthiknr/JunctionIQ/blob/main/notebooks/resco_quickstart.ipynb) to try it without installing anything. It installs SUMO and JunctionIQ, reproduces the Cologne single-signal result with the trained model (14.28 s against 41.93 s for fixed-time and 16.77 s for max-pressure), and trains a small model of your own, all on a free CPU runtime.
+
+```bash
+pip install "junctioniq[benchmark] @ git+https://github.com/imkarthiknr/JunctionIQ"
+```
+
+Every RESCO map and the Kowdenahalli network is a Gymnasium environment. A map with several signals takes one phase per signal (`MultiDiscrete`), and the reward is the sum of the signals' rewards.
+
+```python
+import gymnasium as gym
+import junctioniq.envs  # registers the environments
+
+env = gym.make("JunctionIQ/RESCO-cologne3-v0")
+obs, info = env.reset(seed=1000)
+done = False
+while not done:
+    obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
+    done = terminated or truncated
+print(info["metrics"]["delay"])  # average delay per vehicle, in seconds
+```
+
+| ID | Signals | Actions |
+| --- | ---: | --- |
+| `JunctionIQ/RESCO-cologne1-v0` | 1 | `Discrete(4)` |
+| `JunctionIQ/RESCO-cologne3-v0` | 3 | `MultiDiscrete([3, 4, 4])` |
+| `JunctionIQ/RESCO-cologne8-v0` | 8 | `MultiDiscrete` |
+| `JunctionIQ/RESCO-ingolstadt1-v0` | 1 | `Discrete(3)` |
+| `JunctionIQ/RESCO-ingolstadt7-v0` | 7 | `MultiDiscrete` |
+| `JunctionIQ/RESCO-ingolstadt21-v0` | 21 | `MultiDiscrete` |
+| `JunctionIQ/Kowdenahalli-v0` | 4 | `Discrete(16)` (joint phase) |
+
+For multi-agent work, `junctioniq.envs.parallel_env` gives a PettingZoo `ParallelEnv` with one agent per signal, and `junctioniq.envs.env` the AEC version. Both pass PettingZoo's API tests. sumo-rl's own PettingZoo wrapper doesn't work with PettingZoo 1.28, so this one is separate. The trained models load with one line:
+
+```python
+from junctioniq.benchmark.pretrained import TrainedPolicy
+from junctioniq.envs import parallel_env
+
+policy = TrainedPolicy.pretrained("cologne3")  # downloads a small checkpoint, checked by SHA-256
+env = parallel_env("cologne3", use_libsumo=False, **policy.env_kwargs)
+obs, infos = env.reset(seed=1000)
+while env.agents:
+    obs, rewards, terminations, truncations, infos = env.step(policy(obs))
+print(env.metrics["delay"])  # 16.19
+```
+
+SUMO's fast in-process interface, libsumo, runs one simulation per process. Two environments in one process need `use_libsumo=False` (TraCI, slower), or separate processes such as `gymnasium.vector.AsyncVectorEnv`; JunctionIQ raises a clear error otherwise. For exact reproduction of a published hour, TraCI is the safer choice too (see the [roadmap](ROADMAP.md)).
+
 ## How it works
 
 <img src="docs/images/network.png" align="right" width="230" alt="The Kowdenahalli network: four signals on two parallel roads">
@@ -146,6 +196,8 @@ uv run junctioniq train --config configs/dqn.yaml --out runs/dqn                
 uv run junctioniq detect data/bangalore-traffic-15s.mp4 --out outputs/vision       # vision demo
 ```
 
+To use JunctionIQ as a library instead, `pip install "junctioniq[benchmark] @ git+https://github.com/imkarthiknr/JunctionIQ"` is enough (see [above](#use-it-as-a-gymnasium-or-pettingzoo-environment)).
+
 | Command | What it does |
 | --- | --- |
 | `simulate` | Runs one day with one controller and prints the metrics; `--gui` opens SUMO's viewer |
@@ -168,7 +220,8 @@ src/junctioniq/
 ├── control.py               fixed-time, actuated, max-pressure, random and DQN policies
 ├── rl/                      Double DQN, replay buffer, training loop
 ├── evaluate.py              controller comparison, tables, plots
-├── benchmark/               RESCO maps, one Double DQN per signal, benchmark runner
+├── benchmark/               RESCO maps, one Double DQN per signal, benchmark runner, trained models
+├── envs/                    Gymnasium and PettingZoo environments and their registration
 ├── replay.py                day recordings and network geometry for the dashboard
 ├── api.py                   FastAPI service behind the dashboard
 ├── vision/                  YOLOX detector, camera-motion compensation, queues, pipeline
@@ -177,18 +230,19 @@ web/        React 19 + TypeScript dashboard (Vite)
 configs/    training configuration          models/   the published model
 results/    published results and RESCO     data/     15 s demo clip
 docs/       figures                         tests/    pytest suite
+notebooks/  Colab quick start
 ```
 
 ## Testing
 
 ```bash
-uv run pytest            # 71 tests, about 30 s, real SUMO simulations
+uv run pytest            # 83 tests, about 30 s, real SUMO simulations
 uv run pytest -m model   # the detector on the demo clip (downloads YOLOX, 35 MB)
 uv run ruff check .
 cd web && npm test && npm run typecheck   # dashboard logic
 ```
 
-CI runs the tests on Python 3.11 and 3.13 with a CPU-only PyTorch. It also checks that the committed network rebuilds identically from its OSM source, compares three controllers in a short simulation, runs the detector on the demo clip, type-checks, tests and builds the dashboard, and builds the Docker image and calls its API.
+CI runs the tests on Python 3.11 and 3.13 with a CPU-only PyTorch. It also builds the package, installs the wheel with the oldest supported libraries and reproduces a published RESCO hour with it, checks that the committed network rebuilds identically from its OSM source, compares three controllers in a short simulation, runs the detector on the demo clip, type-checks, tests and builds the dashboard, and builds the Docker image and calls its API.
 
 ## What changed from 2021
 

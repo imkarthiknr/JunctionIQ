@@ -20,6 +20,12 @@ JunctionIQ is planned in four milestones. Milestone 1 is in this repository now.
       detection that reaches past short stub lanes)
 - [ ] Kept DQN policies that never lock a junction on RESCO (7 of 150 evaluation hours do;
       validate on more hours, or penalise vehicles stuck inside a junction)
+- [x] Gymnasium and PettingZoo environments for every RESCO map and Kowdenahalli, with a
+      Colab notebook that reproduces a published result
+- [ ] PyPI release of the package (metadata and wheel are ready)
+- [ ] Find why repeated libsumo runs in one process sometimes differ from a fresh run (2 of 12
+      repeats of one DQN hour on the Cologne single map gave 13.95 s instead of 14.28 s;
+      TraCI gave 14.28 s every time). The notebook and tests use TraCI for now.
 - [ ] PPO (Stable-Baselines3)
 - [ ] Pressure and waiting-time rewards compared on the same evaluation days
 - [ ] Robustness: demand far outside training, a lane closure, detector noise
@@ -40,4 +46,4 @@ JunctionIQ is planned in four milestones. Milestone 1 is in this repository now.
 - [x] React 19 dashboard: map of the junctions, queues, signal phases and controller
       comparison (0.2.0)
 - [x] Docker image (0.2.0)
-- [ ] Hosted demo: the Pages workflow is ready and needs Pages turned on in the repository
+- [x] Hosted demo on GitHub Pages: https://imkarthiknr.github.io/JunctionIQ/

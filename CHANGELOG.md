@@ -17,6 +17,27 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - RESCO detection covers the 200 m before each stop line, upstream lanes included, so a queue
   behind a short stub lane is seen.
 - Dashboard: a RESCO benchmark table.
+- Gymnasium environments for every RESCO map and for Kowdenahalli (`import junctioniq.envs`,
+  then `gym.make("JunctionIQ/RESCO-cologne3-v0")` or `"JunctionIQ/Kowdenahalli-v0"`). A map
+  with several signals takes one phase per signal (`MultiDiscrete`).
+- PettingZoo environments with one agent per signal (`junctioniq.envs.parallel_env` and the
+  AEC `junctioniq.envs.env`), for the RESCO maps and for Kowdenahalli. They pass PettingZoo's
+  API and seed tests. sumo-rl's own wrapper doesn't work with PettingZoo 1.28.
+- `junctioniq.benchmark.pretrained`: the trained seed-1 RESCO models, downloaded from a pinned
+  commit and checked by SHA-256, and `TrainedPolicy` to run them in any of the environments.
+- Colab notebook `notebooks/resco_quickstart.ipynb`: installs SUMO and JunctionIQ, reproduces
+  the Cologne single-signal result for fixed-time, max-pressure and the trained Double DQN,
+  tries both environment APIs and trains a small model.
+- Package metadata for PyPI: a description page (`docs/pypi.md`), classifiers, project links
+  and a source distribution limited to the package and its documents.
+
+### Changed
+- Dependency lower bounds are looser so the package installs beside other libraries (for
+  example in Colab): Gymnasium 1.0+, NumPy 2.0+, PyTorch 2.6+, PyYAML 6.0.1+, Matplotlib 3.9+.
+  CI still uses the exact versions in `uv.lock`.
+- `JunctionEnv` and `RescoEnv` take `use_libsumo=False` to run through TraCI, so several
+  environments can share a process. Starting a second libsumo environment now stops the first
+  one with a clear error instead of corrupting it.
 
 ## [0.2.0] - 2026-12-13
 
