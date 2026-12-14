@@ -9,4 +9,5 @@ web/node_modules
 web/dist
 web/public/demo
 docs
+!docs/pypi.md
 data

@@ -25,6 +25,7 @@ RUN pip install --no-cache-dir "uv>=0.11,<0.12"
 WORKDIR /app
 
 COPY pyproject.toml uv.lock README.md ./
+COPY docs/pypi.md ./docs/
 COPY src ./src
 RUN set -eu; \
     if [ -n "$TORCH_INDEX" ]; then \
