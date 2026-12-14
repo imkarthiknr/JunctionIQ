@@ -145,6 +145,49 @@ def link_map(net_file: Path) -> dict[str, dict[int, tuple[str, str]]]:
     return links
 
 
+def approaches(
+    net_file: Path, in_lanes: list[str], reach: float = SENSING_RANGE_M
+) -> dict[str, list[tuple[str, float]]]:
+    """Per incoming lane: the stretch of road within ``reach`` metres of its stop line.
+
+    Each entry is a list of ``(lane, start position)`` pieces. When the incoming lane is
+    shorter than ``reach`` the stretch carries on upstream, lane by lane, through
+    junctions without a signal (a queue behind another signal is that signal's). Some
+    RESCO approaches are a stub of under a metre, so the queue never stands on the
+    incoming lane itself; without this, no controller that counts it could see it.
+    """
+    root = ET.parse(net_file).getroot()
+    length = {
+        lane.get("id"): float(lane.get("length"))
+        for edge in root.iter("edge")
+        if edge.get("function") != "internal"
+        for lane in edge.iter("lane")
+    }
+    feeds: dict[str, set[str]] = {}
+    for c in root.iter("connection"):
+        if c.get("tl") or c.get("from", "").startswith(":"):
+            continue
+        src, dst = f"{c.get('from')}_{c.get('fromLane')}", f"{c.get('to')}_{c.get('toLane')}"
+        if src in length and dst in length:
+            feeds.setdefault(dst, set()).add(src)
+    out = {}
+    for lane in in_lanes:
+        seen = min(length[lane], reach)
+        pieces = [(lane, length[lane] - seen)]
+        stack, visited = [(lane, reach - seen)], {lane}
+        while stack:
+            cur, left = stack.pop()
+            for up in sorted(feeds.get(cur, ())):
+                if left <= 0 or up in visited:
+                    continue
+                visited.add(up)
+                take = min(length[up], left)
+                pieces.append((up, length[up] - take))
+                stack.append((up, left - take))
+        out[lane] = pieces
+    return out
+
+
 def actuated_programs(net_file: Path, path: Path) -> Path:
     """SUMO's gap-based actuated control on each signal's own phase sequence.
 
@@ -205,6 +248,14 @@ class RescoEnv:
     green in its cycle, the way a real controller's max-out timer does. Without it, a
     learned policy whose observations saturate in a jam can hold one green for the rest of
     the hour and gridlock the side streets.
+
+    ``max_red`` (120 s by default, ``None`` turns it off) is the other half of a real
+    controller's fairness: when vehicles are stopped on an incoming lane that has had no
+    green for that long, the signal switches (once its minimum green is over) to the green
+    that serves the lane that has waited longest. Without it, a controller that only sees
+    the vehicles already on the road can starve a side road: its lane fills up, the queue
+    behind it never enters the network, and nothing in the observation or the reward grows.
+    ``info["forced"]`` counts the switches the two rules made.
     """
 
     def __init__(
@@ -215,11 +266,13 @@ class RescoEnv:
         yellow_time: int = 3,
         min_green: int = 10,
         max_green: int | None = 60,
+        max_red: int | None = 120,
         duration: int | None = None,
         work_dir: Path | None = None,
     ) -> None:
         self.net, self.routes = map_files(map_name)
         self.max_green = max_green
+        self.max_red = max_red
         self.map = MAPS[map_name]
         self.end = self.map.begin + duration if duration else self.map.end
         self.control = control
@@ -238,12 +291,75 @@ class RescoEnv:
         # Signal index -> (incoming lane, outgoing lane). Some signals skip indices, so
         # this is kept by index rather than by position.
         self._links: dict[str, dict[int, tuple[str, str]]] = link_map(self.net)
+        # For each signal and green: the incoming lanes it gives a green (G or g).
+        self._served_cache: dict[tuple[str, str], frozenset[str]] = {}
+        self._served: dict[str, list[frozenset[str]]] = {
+            tl: [self._lanes_served(tl, state) for state in j.greens]
+            for tl, j in self.junctions.items()
+        }
+        # Incoming lane -> the road within 200 m of its stop line, upstream lanes included.
+        self._approach = approaches(
+            self.net, [lane for j in self.junctions.values() for lane in j.in_lanes]
+        )
+        # Per signal: every piece of road its approaches cover, each counted once.
+        self._area: dict[str, list[tuple[str, float]]] = {}
+        for tl, j in self.junctions.items():
+            area: dict[str, float] = {}
+            for lane in j.in_lanes:
+                for piece, start in self._approach[lane]:
+                    area[piece] = min(start, area.get(piece, start))
+            self._area[tl] = list(area.items())
+        self._last_served: dict[str, int] = {}  # lane -> last second it had a green
+        self.forced = {"max_green": 0, "max_red": 0}
         self._sumo = None
-        self._range: dict[str, tuple[float, float]] = {}  # lane -> (range start, capacity)
+        self._range: dict[str, float] = {}  # incoming lane -> vehicles its approach holds
         self.controllers: dict[str, SignalController] = {}
         self.sim_time = 0
         self._episode = 0
         self.tripinfo: Path | None = None
+
+    def _lanes_served(self, tl: str, state: str) -> frozenset[str]:
+        key = (tl, state)
+        lanes = self._served_cache.get(key)
+        if lanes is None:
+            links = self._links[tl]
+            lanes = frozenset(links[i][0] for i, c in enumerate(state) if c in "Gg" and i in links)
+            self._served_cache[key] = lanes
+        return lanes
+
+    def _halting(self, pieces: list[tuple[str, float]]) -> int:
+        """Stopped vehicles on these pieces of road."""
+        s = self._sumo
+        n = 0
+        for lane, start in pieces:
+            if start <= 0:
+                n += s.lane.getLastStepHaltingNumber(lane)
+            else:
+                n += sum(
+                    s.vehicle.getLanePosition(v) >= start and s.vehicle.getSpeed(v) < 0.1
+                    for v in s.lane.getLastStepVehicleIDs(lane)
+                )
+        return n
+
+    def red_time(self, tl: str, lane: str) -> int:
+        """Seconds since ``lane`` last had a green at signal ``tl`` (0 while it has one)."""
+        if lane in self._lanes_served(tl, self.controllers[tl].state()):
+            return 0
+        return self.sim_time - self._last_served.get(lane, self.map.begin)
+
+    def _fair_green(self, tl: str) -> int | None:
+        """The green a starved lane needs, or None if no lane has waited past ``max_red``."""
+        served_now = self._lanes_served(tl, self.controllers[tl].state())
+        worst, worst_wait = None, -1
+        for lane in self.junctions[tl].in_lanes:
+            if lane in served_now or not any(lane in g for g in self._served[tl]):
+                continue
+            wait = self.sim_time - self._last_served.get(lane, self.map.begin)
+            if wait >= self.max_red and wait > worst_wait and self._halting(self._approach[lane]):
+                worst, worst_wait = lane, wait
+        if worst is None:
+            return None
+        return next(g for g, lanes in enumerate(self._served[tl]) if worst in lanes)
 
     def obs_size(self, agent: str) -> int:
         j = self.junctions[agent]
@@ -280,11 +396,9 @@ class RescoEnv:
         self._sumo.start(args)
         s = self._sumo
         if not self._range:
-            for j in self.junctions.values():
-                for lane in j.in_lanes:
-                    length = s.lane.getLength(lane)
-                    seen = min(length, SENSING_RANGE_M)
-                    self._range[lane] = (length - seen, max(1.0, seen / VEHICLE_SPACE_M))
+            for lane, pieces in self._approach.items():
+                seen = sum(s.lane.getLength(p) - start for p, start in pieces)
+                self._range[lane] = max(1.0, seen / VEHICLE_SPACE_M)
         if self.control == "actuated":
             for tl in self.agents:
                 s.trafficlight.setProgram(tl, "actuated")
@@ -297,6 +411,8 @@ class RescoEnv:
                 c.time_in_green = self.min_green
                 s.trafficlight.setRedYellowGreenState(c.junction_id, c.state())
         self.sim_time = m.begin
+        self._last_served = {}
+        self.forced = {"max_green": 0, "max_red": 0}
         return self._observe()
 
     def step(self, actions: dict[str, int] | None):
@@ -309,6 +425,11 @@ class RescoEnv:
             for tl, green in actions.items():
                 c = self.controllers[tl]
                 green = int(green)
+                if self.max_red is not None and c.can_switch:
+                    fair = self._fair_green(tl)
+                    if fair is not None and fair != c.current:
+                        green = fair  # maximum red: serve the lane that has waited longest
+                        self.forced["max_red"] += 1
                 if (
                     self.max_green is not None
                     and green == c.current
@@ -316,6 +437,7 @@ class RescoEnv:
                     and c.time_in_green >= self.max_green
                 ):
                     green = (c.current + 1) % c.n_greens  # maximum green: move on in order
+                    self.forced["max_green"] += 1
                 c.request(green)
         queue = dict.fromkeys(self.agents, 0.0)
         steps = 0
@@ -327,13 +449,17 @@ class RescoEnv:
                     after = c.state()
                     if after != before:
                         s.trafficlight.setRedYellowGreenState(c.junction_id, after)
+                    # A switch starts (yellow) inside request(), so mark every second
+                    # a lane shows green rather than only at state changes.
+                    for lane in self._lanes_served(c.junction_id, after):
+                        self._last_served[lane] = self.sim_time
             s.simulationStep()
             self.sim_time += 1
             steps += 1
-            for tl, j in self.junctions.items():
-                queue[tl] += sum(s.lane.getLastStepHaltingNumber(lane) for lane in j.in_lanes)
+            for tl in self.agents:
+                queue[tl] += self._halting(self._area[tl])
         rewards = {tl: -q / max(1, steps) / 10.0 for tl, q in queue.items()}
-        return self._observe(), rewards, self.done, {"time": self.sim_time}
+        return self._observe(), rewards, self.done, {"time": self.sim_time, "forced": self.forced}
 
     @property
     def done(self) -> bool:
@@ -364,12 +490,13 @@ class RescoEnv:
         for tl, j in self.junctions.items():
             parts: list[float] = []
             for lane in j.in_lanes:
-                start, cap = self._range[lane]
+                cap = self._range[lane]
                 queued = total = 0
-                for v in s.lane.getLastStepVehicleIDs(lane):
-                    if s.vehicle.getLanePosition(v) >= start:
-                        total += 1
-                        queued += s.vehicle.getSpeed(v) < 0.1
+                for piece, start in self._approach[lane]:
+                    for v in s.lane.getLastStepVehicleIDs(piece):
+                        if s.vehicle.getLanePosition(v) >= start:
+                            total += 1
+                            queued += s.vehicle.getSpeed(v) < 0.1
                 parts += [queued / cap, total / cap]
             c = self.controllers.get(tl)
             phase = np.zeros(len(j.greens))
@@ -381,13 +508,19 @@ class RescoEnv:
         return out
 
     def pressures(self) -> dict[str, list[float]]:
-        """Per signal and green: queued vehicles the green would serve minus those downstream."""
+        """Per signal and green: queued vehicles the green would serve minus those downstream.
+
+        The queue on an incoming lane counts its whole approach, upstream lanes included.
+        """
         s = self._sumo
         halting: dict[str, int] = {}
 
         def q(lane: str) -> int:
             if lane not in halting:
-                halting[lane] = s.lane.getLastStepHaltingNumber(lane)
+                if lane in self._approach:
+                    halting[lane] = self._halting(self._approach[lane])
+                else:
+                    halting[lane] = s.lane.getLastStepHaltingNumber(lane)
             return halting[lane]
 
         out = {}

@@ -367,11 +367,12 @@ export default function App() {
         </div>
         <RescoTable />
         <p className="hint">
-          One Double DQN per signal has the lowest delay on the three Cologne tasks and Ingolstadt
-          single, though only just ahead of max-pressure on the Cologne corridor. On the Ingolstadt corridor and region it starves one side road: hundreds of cars
-          wait to enter, unseen by the controller, so delay jumps. SUMO's actuated control, which
-          serves every phase in turn, does far better there. RESCO's published numbers come from
-          an older SUMO and different signal logic, so read them as a guide.
+          By RESCO's own measure (best training hour), one Double DQN per signal beats every
+          published result on all six tasks. The policies kept for evaluation are best on the
+          Cologne region and both Ingolstadt corridor and single, but a few evaluation hours end
+          in a junction deadlock, which lifts the averages on the Cologne single and corridor and
+          the Ingolstadt region. RESCO's published numbers come from an older SUMO and different
+          signal logic, so read them as a guide.
         </p>
       </section>
 

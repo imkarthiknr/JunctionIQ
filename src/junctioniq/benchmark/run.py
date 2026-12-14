@@ -47,6 +47,8 @@ class RescoTrainConfig:
     delta: int = 5
     yellow_time: int = 3
     min_green: int = 10
+    max_green: int | None = 60
+    max_red: int | None = 120
     # 128 hidden units instead of the Kowdenahalli model's 256: each network here picks one
     # signal's green (2-4 actions), not a joint action for four junctions, and it keeps a
     # 21-signal map trainable on a laptop CPU.
@@ -77,6 +79,16 @@ def run_rule(map_name: str, policy: str, seed: int) -> dict:
         env.close()
 
 
+def _env_settings(cfg: RescoTrainConfig) -> dict:
+    return {
+        "delta": cfg.delta,
+        "yellow_time": cfg.yellow_time,
+        "min_green": cfg.min_green,
+        "max_green": cfg.max_green,
+        "max_red": cfg.max_red,
+    }
+
+
 def train_dqn(
     map_name: str, seed: int, out_dir: Path, cfg: RescoTrainConfig | None = None, log=print
 ) -> list[dict]:
@@ -88,7 +100,7 @@ def train_dqn(
     cfg = cfg or RescoTrainConfig()
     _one_thread()
     out_dir.mkdir(parents=True, exist_ok=True)
-    env = RescoEnv(map_name, delta=cfg.delta, yellow_time=cfg.yellow_time, min_green=cfg.min_green)
+    env = RescoEnv(map_name, **_env_settings(cfg))
     names = env.agents
     learner = IndependentDQN(
         names,
@@ -151,7 +163,7 @@ def train_dqn(
         {
             "map": map_name,
             "seed": seed,
-            "env": {"delta": cfg.delta, "yellow_time": cfg.yellow_time, "min_green": cfg.min_green},
+            "env": _env_settings(cfg),
             "config": asdict(cfg.dqn),
             "episode": best_episode,
             "validation_delay": best_delay,

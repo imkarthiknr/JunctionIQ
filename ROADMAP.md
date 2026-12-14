@@ -16,8 +16,8 @@ JunctionIQ is planned in four milestones. Milestone 1 is in this repository now.
 
 - [x] RESCO benchmark (Cologne and Ingolstadt, 1 to 21 signals) beside the published results
 - [x] A per-junction (multi-agent) action space: one Double DQN per signal, used on RESCO
-- [ ] Fairness for side roads on RESCO's Ingolstadt corridor and region (a maximum red, or the
-      entry backlog in the observation)
+- [x] Fairness for side roads on RESCO's Ingolstadt corridor and region (a maximum red, and
+      detection that reaches past short stub lanes)
 - [ ] PPO (Stable-Baselines3)
 - [ ] Pressure and waiting-time rewards compared on the same evaluation days
 - [ ] Robustness: demand far outside training, a lane closure, detector noise

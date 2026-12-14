@@ -12,8 +12,10 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - Independent Double DQN with one network per signal, trained together in stacked tensors,
   with validation-based model selection. Results for 5 training seeds per map are in
   `results/resco/`, with the seed-1 models.
-- A 60 s maximum green in the RESCO environment, so a learned policy can't hold one green for
-  the whole hour.
+- Fairness rules in the RESCO environment: a 60 s maximum green, and a 120 s maximum red for
+  an approach with stopped vehicles.
+- RESCO detection covers the 200 m before each stop line, upstream lanes included, so a queue
+  behind a short stub lane is seen.
 - Dashboard: a RESCO benchmark table.
 
 ## [0.2.0] - 2026-12-13

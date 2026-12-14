@@ -88,21 +88,22 @@ Average delay per vehicle in seconds (lower is better), measured the way RESCO d
 | Controller | Cologne single | Cologne corridor | Cologne region | Ingolstadt single | Ingolstadt corridor | Ingolstadt region |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Fixed-time (each network's own plan) | 43.5 | 36.6 | 48.6 | 30.2 | 129.3 | 207.1 |
-| Actuated (SUMO, gap-based) | 61.6 | 46.0 | 41.4 | 21.2 | **32.4** | **102.0** |
-| Max-pressure | 16.4 | 16.5 | 21.8 | 14.4 | 213.1 | 196.7 |
-| **Double DQN, one per signal (this project)** | **14.4** | **16.2** | **17.2** | **12.0** | 209.6 | 257.7 |
+| Actuated (SUMO, gap-based) | 61.8 | 46.0 | 41.4 | 21.2 | 32.4 | 102.0 |
+| Max-pressure | **16.4** | **29.8** | 21.3 | 14.4 | 31.8 | **96.3** |
+| **Double DQN, one per signal (this project)** | 34.1 | 101.2 | **17.9** | **12.4** | **23.6** | 133.2 |
 | *RESCO's measure: best training hour* | | | | | | |
-| Double DQN, one per signal (this project) | 14.1 | 15.6 | 17.5 | 11.3 | 38.6 | 83.9 |
+| Double DQN, one per signal (this project) | **14.2** | **16.1** | **18.1** | **11.8** | **23.7** | **55.0** |
 | IDQN (RESCO, published) | 26.1 | 24.0 | 22.1 | 21.5 | 31.2 | 59.6 |
 | IPPO (RESCO, published) | 55.1 | 22.1 | 21.5 | 19.9 | 30.7 | 67.7 |
 | MPLight (RESCO, published) | 28.7 | 83.7 | 60.4 | 28.3 | 48.2 | 78.2 |
 | FMA2C (RESCO, published) | 30.1 | 25.4 | 33.3 | 25.4 | 49.0 | 90.4 |
 
-The top rows are five evaluation hours (seeds 1000–1004) per controller; for the DQN, the policy kept by validation from each of 5 training seeds (100 training hours each), averaged. The bottom rows use RESCO's own measure, the best training hour per seed averaged over 5 seeds, so they line up with the paper's Table 1. Standard deviations, trip time and waiting time are in [`results/resco/summary.md`](results/resco/summary.md).
+The top rows are five evaluation hours (seeds 1000 to 1004) per controller; for the DQN, the policy kept by validation from each of 5 training seeds (100 training hours each), so 25 hours, averaged. The bottom rows use RESCO's own measure, the best training hour per seed averaged over 5 seeds, so they line up with the paper's Table 1. Standard deviations, trip time and waiting time are in [`results/resco/summary.md`](results/resco/summary.md).
 
-- **On the three Cologne tasks and Ingolstadt single the learned controller is best**, 2–21% below max-pressure (only just ahead on the Cologne corridor) and well below every published RESCO number.
-- **On the Ingolstadt corridor and region it fails, and so does max-pressure.** Both keep one side road (edge `10425609#0`) on red so long that 200 to 260 cars never get into the network in the hour, and their wait to enter counts as delay. Those cars are invisible to the controllers: observation and reward only count vehicles already on the road, so a backlog behind a full lane looks no worse than a full lane. SUMO's actuated control, which serves every phase in turn, does far better there. A fairness rule (a maximum red) or the entry backlog in the observation is the next fix. The best training hours (38.6 and 83.9 s) show the learner can do better on these maps, but the published IDQN is still ahead.
-- **Read the published rows as a guide.** RESCO trained with an older SUMO, its own signal logic and state, and different timing. JunctionIQ keeps its own 10 s minimum green, 3 s yellow and a 60 s maximum green, and runs SUMO 1.29. Comparisons within the top rows are like for like.
+- **By RESCO's measure the learned controller beats every published result on all six tasks**, including the Ingolstadt corridor (23.7 s against IDQN's 31.2 s) and region (55.0 s against 59.6 s).
+- **The Ingolstadt corridor is now solved for every controller here.** One side road there reaches its signal through a 0.92 m stub lane, so its queue stands on the lane before it. The first version of this benchmark only looked at the stub lane, saw no queue and kept that road on red (about 210 s delay, 200 to 260 cars never entering). Detection now reaches 200 m upstream through junctions without a signal, and a maximum red of 120 s makes sure no waiting road is skipped for long.
+- **The kept DQN policies are excellent most hours but not every hour.** In 7 of 150 evaluation hours a policy locked up the network: vehicles stopped inside a junction block each other, and RESCO's setup never removes stuck vehicles, so the hour is lost. One such hour moves an average a lot: the median hour is 14.2 s on the Cologne single and 16.9 s on the Cologne corridor. The Ingolstadt region is the hardest case, with a median of 59.6 s and several hours above 100 s.
+- **Read the published rows as a guide.** RESCO trained with an older SUMO, its own signal logic and state, and different timing. JunctionIQ keeps its own 10 s minimum green, 3 s yellow, 60 s maximum green and 120 s maximum red, and runs SUMO 1.29. Comparisons within the top rows are like for like.
 
 Reproduce it (about 1.5 hours on 4 CPU cores):
 
@@ -181,7 +182,7 @@ docs/       figures                         tests/    pytest suite
 ## Testing
 
 ```bash
-uv run pytest            # 67 tests, about 30 s, real SUMO simulations
+uv run pytest            # 71 tests, about 30 s, real SUMO simulations
 uv run pytest -m model   # the detector on the demo clip (downloads YOLOX, 35 MB)
 uv run ruff check .
 cd web && npm test && npm run typecheck   # dashboard logic

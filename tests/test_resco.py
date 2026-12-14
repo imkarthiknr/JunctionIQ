@@ -145,3 +145,64 @@ def test_maximum_green_moves_a_stuck_signal_on():
         assert env.controllers[tl].switches >= 5
     finally:
         env.close()
+
+
+@needs_sumo_rl
+def test_approaches_reach_upstream_past_a_stub_lane():
+    from junctioniq.benchmark.resco import SENSING_RANGE_M, RescoEnv, approaches
+
+    env = RescoEnv("ingolstadt7")
+    lanes = [lane for j in env.junctions.values() for lane in j.in_lanes]
+    found = approaches(env.net, lanes)
+    for lane, pieces in found.items():
+        assert pieces[0][0] == lane  # the incoming lane comes first
+    # Ingolstadt's side road reaches its signal through a 0.92 m stub: the queue stands on
+    # the lane before it, so that lane must be part of the approach.
+    assert "10425609#0_1" in [p for p, _ in found["10425609#1_1"]]
+    # never further than the detection range along any one path
+    import xml.etree.ElementTree as ET
+
+    length = {
+        la.get("id"): float(la.get("length")) for la in ET.parse(env.net).getroot().iter("lane")
+    }
+    for pieces in found.values():
+        own = length[pieces[0][0]] - pieces[0][1]
+        assert own <= SENSING_RANGE_M + 1e-6
+
+
+@needs_sumo_rl
+@pytest.mark.parametrize("max_red", [None, 40])
+def test_maximum_red_serves_a_waiting_lane(max_red):
+    from junctioniq.benchmark.resco import RescoEnv
+
+    env = RescoEnv("cologne1", max_green=None, max_red=max_red, duration=300)
+    try:
+        env.reset(seed=1)
+        tl = env.agents[0]
+        while not env.done:
+            env.step({tl: 0})  # always ask for the first green
+        if max_red is None:
+            assert env.controllers[tl].switches == 0
+        else:
+            assert env.forced["max_red"] >= 1
+            assert env.controllers[tl].switches >= 2
+    finally:
+        env.close()
+
+
+@needs_sumo_rl
+def test_red_time_restarts_once_a_lane_gets_green():
+    """Every lane served in turn must show a short red time, not the time since the start."""
+    from junctioniq.benchmark.resco import RescoEnv
+
+    env = RescoEnv("cologne1", max_green=20, max_red=None, duration=300)
+    try:
+        env.reset(seed=1)
+        tl = env.agents[0]
+        while not env.done:
+            env.step({tl: env.controllers[tl].current})  # max green moves it on in order
+        lanes = {lane for green in env._served[tl] for lane in green}
+        assert lanes
+        assert max(env.red_time(tl, lane) for lane in lanes) <= 120
+    finally:
+        env.close()

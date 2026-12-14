@@ -140,7 +140,12 @@ Every controller drives the same 10 days: the same vehicles, the same SUMO seed,
 
 The network and route files come from the [`sumo-rl`](https://github.com/LucasAlegre/sumo-rl) package (the `benchmark` extra), which ships RESCO's files unchanged. sumo-rl's own PettingZoo wrapper no longer starts with PettingZoo 1.25+, so [`benchmark/resco.py`](src/junctioniq/benchmark/resco.py) only reads the files and runs them with JunctionIQ's own signal logic.
 
-**Environment.** `RescoEnv` gives every signal a `SignalController` (10 s minimum green, 3 s yellow, a decision every 5 s) and a 60 s maximum green: when an agent keeps asking for the same green past 60 s, the signal moves on to the next green in its cycle. Each signal observes, per incoming lane, the queued and total vehicles within RESCO's 200 m detection range, plus its current green; its reward is minus its queued vehicles. Vehicles never teleport.
+**Environment.** `RescoEnv` gives every signal a `SignalController` (10 s minimum green, 3 s yellow, a decision every 5 s) and two fairness rules a real controller has:
+
+- **Maximum green (60 s).** When an agent keeps asking for the same green past 60 s, the signal moves on to the next green in its cycle.
+- **Maximum red (120 s).** When vehicles are stopped on an approach that has had no green for 120 s, the signal switches (after its minimum green) to the green that serves the approach that has waited longest.
+
+Each signal observes, per incoming lane, the queued and total vehicles on the 200 m of road before its stop line, plus its current green; its reward is minus its queued vehicles. When the incoming lane is shorter than 200 m, that stretch carries on upstream through junctions without a signal (`approaches()`). This matters: on the Ingolstadt corridor and region one side road reaches its signal through a 0.92 m stub lane, so its queue stands entirely on the lane before. Counting only the incoming lane, the first version of this benchmark could not see that queue, and both max-pressure and the DQN starved the road (about 210 s delay on the corridor, with 200–260 cars never entering the network). The maximum red tracks, per lane, the last second it showed green; it is updated every simulated second, because a switch enters yellow inside `SignalController.request()` and a state-change check would miss it. Vehicles never teleport, as in RESCO, so a deadlock inside a junction (vehicles in the junction box blocking each other) lasts to the end of the hour. The kept DQN policies hit one in 7 of 150 evaluation hours, which is why the README reports medians beside the averages.
 
 **Controllers.** `fixed` runs each network's own signal plans, `actuated` turns those plans into SUMO gap-based actuated programs (5–60 s greens), `max-pressure` is the same rule as on Kowdenahalli with the same switching limits, and `dqn` is an independent Double DQN: one network per signal (obs → 128 → 128 → greens), trained together. [`benchmark/idqn.py`](src/junctioniq/benchmark/idqn.py) stacks all signals' weights into batched tensors, so the 21-signal region trains as fast as one larger network. Each trained signal exports to the plain `DQNAgent` format.
 
@@ -183,7 +188,7 @@ Known limits: small two-wheelers in low-resolution footage are often missed by a
 ## Testing
 
 ```bash
-uv run pytest                  # 67 fast tests
+uv run pytest                  # 71 fast tests
 uv run pytest -m model         # needs the YOLOX download
 uv run pytest -m "not slow and not model"   # skip the evaluation test too
 ```
@@ -197,7 +202,7 @@ uv run pytest -m "not slow and not model"   # skip the evaluation test too
 | `test_train_eval.py` | A short training run end to end, YAML config, policy parsing, evaluation outputs |
 | `test_vision.py` | Letterbox, YOLOX decoding and NMS on synthetic outputs, queue logic, camera-pan compensation, motion estimation; the real model on the demo clip (`-m model`) |
 | `test_cli.py` | Seed ranges, defaults, `simulate` output |
-| `test_resco.py` | RESCO metrics, the published table, stacked DQN export and masking, all six maps load, fixed/actuated/agent hours, maximum green |
+| `test_resco.py` | RESCO metrics, the published table, stacked DQN export and masking, all six maps load, fixed/actuated/agent hours, maximum green, maximum red and its red-time bookkeeping, detection past stub lanes |
 
 ## Continuous integration
 
