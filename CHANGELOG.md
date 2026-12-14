@@ -2,6 +2,22 @@
 
 All notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- RESCO benchmark (`junctioniq resco`, `junctioniq.benchmark`): the six RESCO tasks in
+  Cologne and Ingolstadt, read from the `sumo-rl` package (new `benchmark` extra) and run with
+  JunctionIQ's signal logic, RESCO's delay, trip time and wait metrics, and tables beside
+  RESCO's published results.
+- Independent Double DQN with one network per signal, trained together in stacked tensors,
+  with validation-based model selection. Results for 5 training seeds per map are in
+  `results/resco/`, with the seed-1 models.
+- Fairness rules in the RESCO environment: a 60 s maximum green, and a 120 s maximum red for
+  an approach with stopped vehicles.
+- RESCO detection covers the 200 m before each stop line, upstream lanes included, so a queue
+  behind a short stub lane is seen.
+- Dashboard: a RESCO benchmark table.
+
 ## [0.2.0] - 2026-12-13
 
 A web dashboard and current library versions.

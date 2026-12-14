@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NetworkView } from "./components/NetworkView";
 import { QueueChart } from "./components/QueueChart";
+import { RescoTable } from "./components/RescoTable";
 import { ResultsTable } from "./components/ResultsTable";
 import { connect, type DataSource } from "./lib/data";
 import { clock, frameIndexAt, improvement, lastTime, totalQueue } from "./lib/replay";
@@ -358,6 +359,22 @@ export default function App() {
           </p>
         </section>
       )}
+
+      <section className="card">
+        <div className="card-head">
+          <h3>RESCO benchmark</h3>
+          <span className="muted">Average delay per vehicle (s), six real-world SUMO tasks</span>
+        </div>
+        <RescoTable />
+        <p className="hint">
+          By RESCO's own measure (best training hour), one Double DQN per signal beats every
+          published result on all six tasks. The policies kept for evaluation are best on the
+          Cologne region and both Ingolstadt corridor and single, but a few evaluation hours end
+          in a junction deadlock, which lifts the averages on the Cologne single and corridor and
+          the Ingolstadt region. RESCO's published numbers come from an older SUMO and different
+          signal logic, so read them as a guide.
+        </p>
+      </section>
 
       <section className="how">
         <article>

@@ -30,6 +30,10 @@ api = [
     "fastapi>=0.168",
     "uvicorn[standard]>=0.56",
 ]
+# The RESCO benchmark's networks and routes ship in sumo-rl (junctioniq resco).
+benchmark = [
+    "sumo-rl>=1.4.5",
+]
 
 [project.scripts]
 junctioniq = "junctioniq.cli:main"
@@ -39,7 +43,7 @@ dev = [
     "pytest>=9.2",
     "ruff>=0.17",
     "httpx2>=2.18",
-    "junctioniq[vision,api]",
+    "junctioniq[vision,api,benchmark]",
 ]
 
 [build-system]
