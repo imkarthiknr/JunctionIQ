@@ -37,7 +37,8 @@ import numpy as np
 
 from junctioniq.sim.env import Junction, read_junctions
 from junctioniq.sim.signals import SignalController
-from junctioniq.sim.sumo import backend, sumo_binary
+from junctioniq.sim.sumo import LIBSUMO_TAKEN, sumo_binary
+from junctioniq.sim.sumo import start as start_sumo
 
 Control = Literal["agent", "fixed", "actuated"]
 SENSING_RANGE_M = 200.0  # RESCO's detection range (max_distance) in front of the stop line
@@ -269,8 +270,11 @@ class RescoEnv:
         max_red: int | None = 120,
         duration: int | None = None,
         work_dir: Path | None = None,
+        use_libsumo: bool = True,
     ) -> None:
         self.net, self.routes = map_files(map_name)
+        self.use_libsumo = use_libsumo
+        self.sumo_taken_over = False
         self.max_green = max_green
         self.max_red = max_red
         self.map = MAPS[map_name]
@@ -392,8 +396,8 @@ class RescoEnv:
         ]  # fmt: skip
         if self.control == "actuated":
             args += ["-a", str(actuated_programs(self.net, self.work_dir / "actuated.add.xml"))]
-        self._sumo = backend(False)
-        self._sumo.start(args)
+        self._sumo = start_sumo(args, use_libsumo=self.use_libsumo, owner=self)
+        self.sumo_taken_over = False
         s = self._sumo
         if not self._range:
             for lane, pieces in self._approach.items():
@@ -417,7 +421,9 @@ class RescoEnv:
 
     def step(self, actions: dict[str, int] | None):
         if self._sumo is None:
-            raise RuntimeError("Call reset() before step()")
+            raise RuntimeError(
+                LIBSUMO_TAKEN if self.sumo_taken_over else "Call reset() before step()"
+            )
         s = self._sumo
         if self.control == "agent":
             if actions is None:

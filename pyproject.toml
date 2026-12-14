@@ -1,23 +1,56 @@
 [project]
 name = "junctioniq"
-version = "0.2.0"
-description = "Traffic signal control for the Kowdenahalli junctions: vehicle queues from video, SUMO simulation, a Double DQN agent and a web dashboard."
-readme = "README.md"
+version = "0.3.0"
+description = "Learned traffic signal control in SUMO: Gymnasium and PettingZoo environments for real junctions and the RESCO benchmark, Double DQN baselines and trained models."
+readme = "docs/pypi.md"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE.md"]
 authors = [{ name = "Karthik N R", email = "karthik.elearning@gmail.com" }]
 requires-python = ">=3.11"
+keywords = [
+    "traffic-signal-control",
+    "reinforcement-learning",
+    "sumo",
+    "gymnasium",
+    "pettingzoo",
+    "multi-agent",
+    "resco",
+    "dqn",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# Lower bounds are kept loose so the package installs next to what Colab and other
+# notebooks already have; the lock file (uv.lock) pins the versions CI tests.
 dependencies = [
     "eclipse-sumo>=1.29",
     "libsumo>=1.29",
     "traci>=1.29",
     "sumolib>=1.29",
-    "gymnasium>=1.2",
-    "numpy>=2.2",
-    "torch>=2.15",
-    "pyyaml>=6.0.2",
-    "matplotlib>=3.10",
+    "gymnasium>=1.0",
+    "pettingzoo>=1.25",
+    "numpy>=2.0",
+    "torch>=2.6",
+    "pyyaml>=6.0.1",
+    "matplotlib>=3.9",
 ]
+
+[project.urls]
+Homepage = "https://github.com/imkarthiknr/JunctionIQ"
+Documentation = "https://github.com/imkarthiknr/JunctionIQ#readme"
+Demo = "https://imkarthiknr.github.io/JunctionIQ/"
+Changelog = "https://github.com/imkarthiknr/JunctionIQ/blob/main/CHANGELOG.md"
+Issues = "https://github.com/imkarthiknr/JunctionIQ/issues"
 
 [project.optional-dependencies]
 vision = [
@@ -52,6 +85,18 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/junctioniq"]
+
+[tool.hatch.build.targets.sdist]
+# The package and its notices; the tests, dashboard, video, models and results stay
+# in the repository.
+include = [
+    "/src",
+    "/docs/pypi.md",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/NOTICE.md",
+]
 
 [tool.uv]
 default-groups = ["dev"]

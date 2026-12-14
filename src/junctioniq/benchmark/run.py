@@ -184,23 +184,15 @@ def _greedy_hour(env: RescoEnv, learner, seed: int) -> float:
 
 def run_dqn(map_name: str, model: Path, seed: int) -> dict:
     """One hour with a trained independent Double DQN, acting greedily."""
-    import torch
-
-    from junctioniq.rl.dqn import DQNAgent
+    from junctioniq.benchmark.pretrained import TrainedPolicy
 
     _one_thread()
-    data = torch.load(model, map_location="cpu", weights_only=True)
-    cfg = DQNConfig(**data["config"])
-    agents = {}
-    for tl, a in data["agents"].items():
-        agent = DQNAgent(a["n_obs"], a["n_actions"], cfg)
-        agent.online.load_state_dict(a["online"])
-        agents[tl] = agent
-    env = RescoEnv(map_name, **data["env"])
+    policy = TrainedPolicy.load(model)
+    env = RescoEnv(map_name, **policy.env_kwargs)
     try:
         obs = env.reset(seed=seed)
         while not env.done:
-            obs, _, _, _ = env.step({tl: a.act(obs[tl], 0.0) for tl, a in agents.items()})
+            obs, _, _, _ = env.step(policy(obs))
         return env.results()
     finally:
         env.close()

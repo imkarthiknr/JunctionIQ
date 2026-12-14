@@ -43,6 +43,27 @@ jobs:
       - name: Evaluate the controllers on one light day
         run: uv run junctioniq evaluate --policies fixed:20 actuated max-pressure --seeds 1 --scale 0.6
 
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+      - name: Build the wheel and the source distribution
+        run: |
+          uv build
+          uvx twine check dist/*
+      - name: Install the wheel with the oldest supported libraries
+        run: |
+          uv venv /tmp/pkg --python 3.11
+          uv pip install --python /tmp/pkg torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          uv pip install --python /tmp/pkg "$(ls dist/*.whl)[benchmark]" \
+            numpy==2.0.2 gymnasium==1.0.0 pettingzoo==1.25.0 pyyaml==6.0.1 matplotlib==3.9.0
+      - name: The installed package passes the API checks and reproduces a published hour
+        working-directory: /tmp
+        run: PATH=/tmp/pkg/bin:$PATH /tmp/pkg/bin/python -I "$GITHUB_WORKSPACE/scripts/check_wheel.py"
+
   web:
     runs-on: ubuntu-latest
     defaults:
